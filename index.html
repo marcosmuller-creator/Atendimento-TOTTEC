@@ -1,0 +1,2917 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOTTEC | Portal de Atendimento</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+  /* ===================== RESET & BASE ===================== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary:       #003070;
+    --primary-light: #0050B3;
+    --primary-dark:  #001A45;
+    --accent:        #E85D04;
+    --accent-hover:  #C94E03;
+    --success:       #18794E;
+    --success-bg:    #D1FAE5;
+    --warning:       #B45309;
+    --warning-bg:    #FEF3C7;
+    --danger:        #C0392B;
+    --danger-bg:     #FDECEA;
+    --info:          #0369A1;
+    --info-bg:       #E0F2FE;
+    --bg:            #F0F4FA;
+    --surface:       #FFFFFF;
+    --border:        #CBD5E1;
+    --text:          #1E293B;
+    --text-muted:    #64748B;
+    --text-light:    #94A3B8;
+    --radius:        8px;
+    --shadow:        0 2px 8px rgba(0,0,0,0.10);
+    --shadow-lg:     0 8px 24px rgba(0,0,0,0.14);
+  }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  a { color: var(--primary-light); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { cursor: pointer; font-family: inherit; }
+  input, select, textarea { font-family: inherit; }
+
+  /* ===================== UTILITIES ===================== */
+  .hidden { display: none !important; }
+  .flex { display: flex; }
+  .flex-col { flex-direction: column; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .gap-4 { gap: 16px; }
+  .w-full { width: 100%; }
+  .mt-1 { margin-top: 4px; }
+  .mt-2 { margin-top: 8px; }
+  .mt-3 { margin-top: 12px; }
+  .mt-4 { margin-top: 16px; }
+  .mb-2 { margin-bottom: 8px; }
+  .mb-4 { margin-bottom: 16px; }
+  .text-sm { font-size: 13px; }
+  .text-xs { font-size: 11px; }
+  .text-muted { color: var(--text-muted); }
+  .font-semibold { font-weight: 600; }
+  .font-bold { font-weight: 700; }
+  .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ===================== BUTTONS ===================== */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: var(--radius);
+    border: none; font-size: 14px; font-weight: 600;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-light); }
+  .btn-accent  { background: var(--accent); color: #fff; }
+  .btn-accent:hover  { background: var(--accent-hover); }
+  .btn-outline { background: transparent; color: var(--primary); border: 1.5px solid var(--primary); }
+  .btn-outline:hover { background: var(--primary); color: #fff; }
+  .btn-ghost { background: transparent; color: var(--text-muted); border: 1.5px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg); color: var(--text); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { opacity: .85; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+  .btn-block { width: 100%; justify-content: center; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ===================== FORMS ===================== */
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+  .form-group .hint { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+  .form-control {
+    width: 100%; padding: 9px 12px; border: 1.5px solid var(--border);
+    border-radius: var(--radius); font-size: 14px; color: var(--text);
+    background: var(--surface); transition: border 0.15s;
+  }
+  .form-control:focus { outline: none; border-color: var(--primary-light); }
+  textarea.form-control { resize: vertical; min-height: 90px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* ===================== CARDS ===================== */
+  .card {
+    background: var(--surface); border-radius: 12px;
+    box-shadow: var(--shadow); padding: 20px;
+  }
+  .card-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; color: var(--text); }
+
+  /* ===================== BADGES ===================== */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .4px;
+  }
+  .badge-open     { background: var(--info-bg);    color: var(--info);    }
+  .badge-progress { background: var(--warning-bg); color: var(--warning); }
+  .badge-resolved { background: var(--success-bg); color: var(--success); }
+  .badge-closed   { background: #E2E8F0;           color: #475569;        }
+  .badge-support  { background: #EDE9FE; color: #6D28D9; }
+  .badge-project  { background: #FEF3C7; color: #92400E; }
+  .badge-high     { background: #FDECEA; color: var(--danger); }
+  .badge-medium   { background: var(--warning-bg); color: var(--warning); }
+  .badge-low      { background: var(--success-bg); color: var(--success); }
+
+  /* ===================== HEADER ===================== */
+  .app-header {
+    background: var(--primary-dark);
+    color: #fff;
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .app-header .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 20px; font-weight: 800; letter-spacing: .5px;
+  }
+  .app-header .logo span { color: var(--accent); }
+  .header-user {
+    display: flex; align-items: center; gap: 12px; font-size: 13px;
+  }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--primary-light); display: flex; align-items: center;
+    justify-content: center; font-weight: 700; font-size: 14px; color: #fff;
+  }
+
+  /* ===================== SIDEBAR ===================== */
+  .app-layout { display: flex; min-height: calc(100vh - 60px); }
+  .sidebar {
+    width: 220px; background: var(--primary-dark);
+    padding: 20px 0; flex-shrink: 0;
+  }
+  .sidebar-section { padding: 6px 16px; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,.4);
+    margin-top: 12px; }
+  .sidebar-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px; color: rgba(255,255,255,.75);
+    font-size: 13.5px; cursor: pointer; transition: all 0.15s;
+    border-left: 3px solid transparent;
+  }
+  .sidebar-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .sidebar-item.active { background: rgba(255,255,255,.12); color: #fff;
+    border-left-color: var(--accent); }
+  .sidebar-item .icon { font-size: 16px; }
+
+  /* ===================== MAIN CONTENT ===================== */
+  .main-content { flex: 1; padding: 28px; overflow-y: auto; }
+  .page-title { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+  .page-subtitle { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
+
+  /* ===================== LOGIN PAGE ===================== */
+  .login-page {
+    min-height: 100vh; background: var(--primary-dark);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .login-box {
+    background: var(--surface); border-radius: 16px;
+    padding: 40px; width: 100%; max-width: 420px;
+    box-shadow: var(--shadow-lg);
+  }
+  .login-logo { text-align: center; margin-bottom: 28px; }
+  .login-logo .brand { font-size: 32px; font-weight: 900; color: var(--primary); letter-spacing: 1px; }
+  .login-logo .brand span { color: var(--accent); }
+  .login-logo .sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .login-tabs { display: flex; gap: 0; border: 1.5px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 28px; }
+  .login-tab {
+    flex: 1; padding: 10px; text-align: center; font-size: 13px; font-weight: 600;
+    background: transparent; border: none; color: var(--text-muted); cursor: pointer;
+    transition: all .15s;
+  }
+  .login-tab.active { background: var(--primary); color: #fff; }
+
+  /* ===================== SELECTOR PAGE ===================== */
+  .selector-page {
+    min-height: 100vh; background: var(--primary-dark);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
+  }
+  .selector-brand { font-size: 36px; font-weight: 900; color: #fff; letter-spacing: 1px; margin-bottom: 6px; }
+  .selector-brand span { color: var(--accent); }
+  .selector-tagline { color: rgba(255,255,255,.5); font-size: 14px; margin-bottom: 48px; }
+  .selector-cards { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+  .selector-card {
+    background: rgba(255,255,255,.06); border: 1.5px solid rgba(255,255,255,.12);
+    border-radius: 16px; padding: 36px 32px; width: 240px; text-align: center;
+    cursor: pointer; transition: all .2s; color: #fff;
+  }
+  .selector-card:hover { background: rgba(255,255,255,.12); border-color: var(--accent); transform: translateY(-3px); }
+  .selector-card .icon { font-size: 48px; margin-bottom: 16px; }
+  .selector-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .selector-card p { font-size: 12px; color: rgba(255,255,255,.5); line-height: 1.5; }
+
+  /* ===================== STATS GRID ===================== */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--surface); border-radius: 12px; padding: 18px 20px;
+    box-shadow: var(--shadow); display: flex; align-items: center; gap: 14px;
+  }
+  .stat-icon { font-size: 28px; }
+  .stat-value { font-size: 26px; font-weight: 800; color: var(--primary); line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  /* ===================== TICKET LIST ===================== */
+  .ticket-list { display: flex; flex-direction: column; gap: 10px; }
+  .ticket-row {
+    background: var(--surface); border-radius: 10px; padding: 14px 18px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: var(--shadow); cursor: pointer; transition: all .15s;
+    border-left: 4px solid transparent;
+  }
+  .ticket-row:hover { transform: translateX(2px); box-shadow: var(--shadow-lg); }
+  .ticket-row.open     { border-left-color: var(--info); }
+  .ticket-row.progress { border-left-color: var(--warning); }
+  .ticket-row.resolved { border-left-color: var(--success); }
+  .ticket-row.closed   { border-left-color: var(--border); }
+  .ticket-id { font-size: 11px; color: var(--text-muted); font-family: monospace; min-width: 60px; }
+  .ticket-info { flex: 1; min-width: 0; }
+  .ticket-title { font-weight: 600; font-size: 14px; margin-bottom: 3px; }
+  .ticket-meta { font-size: 12px; color: var(--text-muted); display: flex; gap: 12px; flex-wrap: wrap; }
+  .ticket-badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+  /* ===================== TICKET DETAIL ===================== */
+  .ticket-detail { max-width: 900px; }
+  .ticket-detail-header {
+    background: var(--surface); border-radius: 12px; padding: 24px;
+    box-shadow: var(--shadow); margin-bottom: 20px;
+  }
+  .ticket-detail-header h2 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+  .ticket-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .detail-col { display: flex; flex-direction: column; gap: 16px; }
+
+  /* ===================== TIMELINE ===================== */
+  .timeline { position: relative; padding-left: 28px; }
+  .timeline::before {
+    content: ''; position: absolute; left: 10px; top: 0; bottom: 0;
+    width: 2px; background: var(--border);
+  }
+  .timeline-item { position: relative; margin-bottom: 18px; }
+  .timeline-dot {
+    position: absolute; left: -22px; top: 4px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--primary-light); border: 2px solid var(--surface);
+    box-shadow: 0 0 0 2px var(--primary-light);
+  }
+  .timeline-dot.status { background: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .timeline-dot.note   { background: var(--info);   box-shadow: 0 0 0 2px var(--info);   }
+  .timeline-dot.notif  { background: var(--success); box-shadow: 0 0 0 2px var(--success); }
+  .timeline-time { font-size: 11px; color: var(--text-muted); margin-bottom: 3px; }
+  .timeline-content { background: var(--bg); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; }
+  .timeline-content strong { color: var(--text); }
+
+  /* ===================== TIME ENTRIES ===================== */
+  .time-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .time-table th { background: var(--bg); padding: 9px 12px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); border-bottom: 1.5px solid var(--border); }
+  .time-table td { padding: 9px 12px; border-bottom: 1px solid var(--bg); }
+  .time-table tr:last-child td { border-bottom: none; }
+  .time-total { text-align: right; font-weight: 700; padding: 10px 12px; font-size: 13px; border-top: 1.5px solid var(--border); }
+
+  /* ===================== NOTIFICATION PANEL ===================== */
+  .notif-panel {
+    background: var(--bg); border: 1.5px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-top: 12px;
+  }
+  .notif-preview {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-top: 12px;
+    font-size: 13px; line-height: 1.6;
+  }
+  .notif-preview .email-header { border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 10px; }
+  .notif-preview .email-field { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+  .notif-preview .email-field strong { color: var(--text); }
+
+  /* ===================== ALERT ===================== */
+  .alert {
+    padding: 12px 16px; border-radius: var(--radius); font-size: 13px;
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px;
+  }
+  .alert-success { background: var(--success-bg); color: var(--success); }
+  .alert-danger   { background: var(--danger-bg);  color: var(--danger);  }
+  .alert-info     { background: var(--info-bg);    color: var(--info);    }
+  .alert-warning  { background: var(--warning-bg); color: var(--warning); }
+
+  /* ===================== MODAL ===================== */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200; padding: 20px;
+  }
+  .modal {
+    background: var(--surface); border-radius: 16px; padding: 28px;
+    width: 100%; max-width: 520px; box-shadow: var(--shadow-lg);
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 20px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  /* ===================== TABS ===================== */
+  .tabs { display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+  .tab-btn {
+    padding: 10px 18px; background: none; border: none; font-size: 13px;
+    font-weight: 600; color: var(--text-muted); cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .15s;
+  }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* ===================== FILTER BAR ===================== */
+  .filter-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+  .filter-bar select, .filter-bar input { padding: 8px 12px; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 13px; background: var(--surface); color: var(--text); }
+  .filter-bar input { min-width: 200px; }
+  .filter-bar select:focus, .filter-bar input:focus { outline: none; border-color: var(--primary-light); }
+
+  /* ===================== EMPTY STATE ===================== */
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--text-muted); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+  .empty-state p { font-size: 13px; }
+
+  /* ===================== SMTP CONFIG ===================== */
+  .smtp-section { max-width: 560px; }
+
+  /* ===================== ADMIN ===================== */
+  .company-card {
+    background: var(--surface); border-radius: 12px; padding: 18px 20px;
+    box-shadow: var(--shadow); margin-bottom: 12px;
+    border-left: 4px solid var(--primary-light);
+    cursor: pointer; transition: all .15s;
+  }
+  .company-card:hover { box-shadow: var(--shadow-lg); transform: translateX(2px); }
+  .company-card.inactive { border-left-color: var(--border); opacity: .7; }
+  .company-header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; }
+  .company-name { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+  .company-cnpj { font-size: 12px; color: var(--text-muted); font-family: monospace; }
+  .company-meta { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--text-muted); }
+  .tag-ativo   { background: var(--success-bg); color: var(--success); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .tag-inativo { background: #E2E8F0; color: #475569; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .user-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 12px; font-size: 12px; margin: 3px;
+  }
+  .user-chip .remove { cursor: pointer; color: var(--danger); font-weight: 700; margin-left: 2px; }
+  .modal-lg { max-width: 680px; }
+
+  /* ===================== TOAST ===================== */
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 300; display: flex; flex-direction: column; gap: 10px; }
+  .toast {
+    background: var(--primary-dark); color: #fff; padding: 12px 18px;
+    border-radius: var(--radius); font-size: 13px; box-shadow: var(--shadow-lg);
+    display: flex; align-items: center; gap: 10px; min-width: 260px;
+    animation: slideIn .25s ease;
+  }
+  .toast.success { background: var(--success); }
+  .toast.error   { background: var(--danger);  }
+  @keyframes slideIn { from { transform: translateX(60px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===================== SETUP PAGE ===================== */
+  .setup-steps { font-size: 12px; color: var(--info); line-height: 1.8; }
+  .setup-steps a { color: var(--info); font-weight: 600; }
+  .db-badge {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11px;
+    background: rgba(255,255,255,.1); padding: 3px 10px; border-radius: 20px;
+    color: rgba(255,255,255,.8); margin-left: 8px;
+  }
+  .db-badge.connected { background: rgba(24,121,78,.3); color: #6EE7B7; }
+  .db-badge.local     { background: rgba(180,83,9,.3);  color: #FCD34D; }
+
+  /* ===================== RESPONSIVE ===================== */
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .form-row { grid-template-columns: 1fr; }
+    .ticket-detail-grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .main-content { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== TOAST ==================== -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ==================== LOADING OVERLAY ==================== -->
+<div id="loadingOverlay" class="hidden" style="position:fixed;inset:0;background:rgba(0,26,69,.92);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px">
+  <div style="width:52px;height:52px;border:4px solid rgba(255,255,255,.15);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite"></div>
+  <div id="loadingMsg" style="color:#fff;font-size:14px;font-weight:600;letter-spacing:.3px">Carregando...</div>
+</div>
+
+<!-- ==================== SETUP PAGE ==================== -->
+<div id="pageSetup" class="login-page hidden">
+  <div class="login-box" style="max-width:520px">
+    <div class="login-logo">
+      <div class="brand">TOTT<span>EC</span></div>
+      <div class="sub">Configuração do Banco de Dados</div>
+    </div>
+
+    <div class="alert alert-info">
+      <span style="font-size:18px">🗄️</span>
+      <div class="setup-steps">
+        <div><strong>Como conectar ao Supabase:</strong></div>
+        <div>1. Acesse <a href="https://supabase.com" target="_blank">supabase.com</a> e crie um projeto gratuito</div>
+        <div>2. Vá em <strong>SQL Editor → New Query</strong> e execute o arquivo <strong>setup_supabase.sql</strong></div>
+        <div>3. Vá em <strong>Project Settings → API</strong> e copie a URL e a <em>anon public key</em></div>
+      </div>
+    </div>
+
+    <div id="setupError" class="alert alert-danger hidden"></div>
+
+    <div class="form-group">
+      <label>Supabase Project URL</label>
+      <input class="form-control" id="setup_url" placeholder="https://xxxxxxxxxxxxxxxxxxxx.supabase.co">
+    </div>
+    <div class="form-group">
+      <label>Supabase Anon Key (public)</label>
+      <input class="form-control" id="setup_key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+      <div class="hint">Project Settings → API → Project API keys → <strong>anon · public</strong></div>
+    </div>
+
+    <div id="migrationOffer" class="alert alert-warning hidden">
+      <span>📦</span>
+      <div>
+        <div>Dados locais detectados no navegador.</div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:4px;cursor:pointer">
+          <input type="checkbox" id="doMigrate" checked>
+          <span>Migrar dados existentes para o Supabase</span>
+        </label>
+      </div>
+    </div>
+
+    <button class="btn btn-accent btn-block" onclick="connectSupabase()">🔗 Conectar ao Supabase</button>
+    <div style="text-align:center;margin:12px 0;color:var(--text-muted);font-size:12px">ou</div>
+    <button class="btn btn-ghost btn-block" onclick="useLocalStorage()" style="font-size:13px">
+      💾 Usar somente localStorage (sem banco de dados)
+    </button>
+  </div>
+</div>
+
+<!-- ==================== SELECTOR PAGE ==================== -->
+<div id="pageSelector" class="selector-page">
+  <div class="selector-brand">TOTT<span>EC</span></div>
+  <div class="selector-tagline">Gestão e Tecnologia · Portal de Atendimento</div>
+  <div id="selectorDbStatus" style="margin-bottom:24px;font-size:12px;color:rgba(255,255,255,.45);cursor:pointer" onclick="openDbConfig()"></div>
+  <div class="selector-cards">
+    <div class="selector-card" onclick="showLogin('client')">
+      <div class="icon">👤</div>
+      <h3>Portal do Cliente</h3>
+      <p>Abrir solicitações, acompanhar o andamento e visualizar histórico</p>
+    </div>
+    <div class="selector-card" onclick="showLogin('internal')">
+      <div class="icon">🔧</div>
+      <h3>Módulo de Atendimento</h3>
+      <p>Gerenciamento de atendimentos, técnicos e projetos — equipe TOTTEC</p>
+    </div>
+    <div class="selector-card" onclick="showLogin('admin')">
+      <div class="icon">⚙️</div>
+      <h3>Módulo Administrativo</h3>
+      <p>Cadastro de clientes, contratos, usuários autorizados e configurações</p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== ADMIN LOGIN ==================== -->
+<div id="pageAdminLogin" class="login-page hidden">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="brand">TOTT<span>EC</span></div>
+      <div class="sub">Gestão e Tecnologia · Módulo Administrativo</div>
+    </div>
+    <div id="adminLoginError" class="alert alert-danger hidden"></div>
+    <div class="form-group">
+      <label>E-mail</label>
+      <input class="form-control" id="adminEmail" type="email" placeholder="admin@tottec.com.br">
+    </div>
+    <div class="form-group">
+      <label>Senha</label>
+      <input class="form-control" id="adminPassword" type="password" placeholder="••••••••">
+    </div>
+    <div class="alert alert-info text-sm">
+      <span>🔑</span>
+      <span>Acesso demo: <strong>admin@tottec.com.br</strong> / <strong>tottec2024</strong></span>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="doAdminLogin()">Entrar</button>
+    <p class="text-sm text-muted mt-3" style="text-align:center">
+      <a href="#" onclick="showPage('pageSelector'); return false;">← Voltar à seleção</a>
+    </p>
+  </div>
+</div>
+
+<!-- ==================== CLIENT LOGIN ==================== -->
+<div id="pageClientLogin" class="login-page hidden">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="brand">TOTT<span>EC</span></div>
+      <div class="sub">Gestão e Tecnologia · Portal do Cliente</div>
+    </div>
+    <div class="login-tabs">
+      <button class="login-tab active" id="tabLoginBtn" onclick="switchAuthTab('login')">Entrar</button>
+      <button class="login-tab" id="tabRegisterBtn" onclick="switchAuthTab('register')">Cadastrar</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="authLogin">
+      <div id="loginError" class="alert alert-danger hidden"></div>
+      <div class="form-group">
+        <label>E-mail</label>
+        <input class="form-control" id="loginEmail" type="email" placeholder="seu@email.com">
+      </div>
+      <div class="form-group">
+        <label>Senha</label>
+        <input class="form-control" id="loginPassword" type="password" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="doClientLogin()">Entrar</button>
+      <p class="text-sm text-muted mt-3" style="text-align:center">
+        <a href="#" onclick="showPage('pageSelector'); return false;">← Voltar à seleção</a>
+      </p>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="authRegister" class="hidden">
+      <div id="regError" class="alert alert-danger hidden"></div>
+      <div class="alert alert-info text-sm">
+        <span>ℹ️</span>
+        <span>O acesso ao portal requer autorização prévia. Seu e-mail deve estar habilitado pelo administrador.</span>
+      </div>
+      <div class="form-group">
+        <label>Nome completo</label>
+        <input class="form-control" id="regName" type="text" placeholder="Seu nome">
+      </div>
+      <div class="form-group">
+        <label>E-mail *</label>
+        <input class="form-control" id="regEmail" type="email" placeholder="seu@email.com" oninput="checkEmailCompany()">
+        <div id="regEmailFeedback" class="hint"></div>
+      </div>
+      <div class="form-group">
+        <label>Telefone / WhatsApp</label>
+        <input class="form-control" id="regPhone" type="text" placeholder="(51) 99999-9999">
+      </div>
+      <div class="form-group">
+        <label>Senha</label>
+        <input class="form-control" id="regPassword" type="password" placeholder="Mínimo 6 caracteres">
+      </div>
+      <button class="btn btn-accent btn-block" onclick="doRegister()">Criar conta</button>
+      <p class="text-sm text-muted mt-3" style="text-align:center">
+        <a href="#" onclick="showPage('pageSelector'); return false;">← Voltar à seleção</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== INTERNAL LOGIN ==================== -->
+<div id="pageInternalLogin" class="login-page hidden">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="brand">TOTT<span>EC</span></div>
+      <div class="sub">Gestão e Tecnologia · Módulo de Atendimento</div>
+    </div>
+    <div id="intLoginError" class="alert alert-danger hidden"></div>
+    <div class="form-group">
+      <label>E-mail</label>
+      <input class="form-control" id="intEmail" type="email" placeholder="usuario@tottec.com.br">
+    </div>
+    <div class="form-group">
+      <label>Senha</label>
+      <input class="form-control" id="intPassword" type="password" placeholder="••••••••">
+    </div>
+    <div class="alert alert-info text-sm">
+      <span>🔑</span>
+      <span>Acesso demo: <strong>admin@tottec.com.br</strong> / <strong>tottec2024</strong></span>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="doInternalLogin()">Entrar</button>
+    <p class="text-sm text-muted mt-3" style="text-align:center">
+      <a href="#" onclick="showPage('pageSelector'); return false;">← Voltar à seleção</a>
+    </p>
+  </div>
+</div>
+
+<!-- ==================== CLIENT APP ==================== -->
+<div id="appClient" class="hidden">
+  <header class="app-header">
+    <div class="logo">TOTT<span>EC</span> <span style="font-size:13px;font-weight:400;color:rgba(255,255,255,.5);margin-left:4px">| Portal do Cliente</span><span class="db-badge" id="dbBadgeClient"></span></div>
+    <div class="header-user">
+      <div id="clientCompanyBadge" style="font-size:11px;background:rgba(255,255,255,.12);padding:4px 10px;border-radius:20px;color:rgba(255,255,255,.8);display:none"></div>
+      <div class="avatar" id="clientAvatar">C</div>
+      <span id="clientUserName" style="font-size:13px"></span>
+      <button class="btn btn-ghost btn-sm" onclick="doLogout()">Sair</button>
+    </div>
+  </header>
+  <div class="app-layout">
+    <nav class="sidebar">
+      <div class="sidebar-item active" onclick="clientNav('dashboard')" id="cnav-dashboard">
+        <span class="icon">📋</span> Minhas Solicitações
+      </div>
+      <div class="sidebar-item" onclick="clientNav('new')" id="cnav-new">
+        <span class="icon">➕</span> Nova Solicitação
+      </div>
+      <div class="sidebar-item" onclick="clientNav('profile')" id="cnav-profile">
+        <span class="icon">👤</span> Meu Perfil
+      </div>
+    </nav>
+    <main class="main-content">
+      <!-- CLIENT DASHBOARD -->
+      <div id="client-dashboard">
+        <div class="page-title">Minhas Solicitações</div>
+        <div class="page-subtitle">Acompanhe o andamento de todas as suas solicitações</div>
+        <div class="stats-grid" id="clientStats"></div>
+        <div class="filter-bar">
+          <input type="text" id="clientSearch" placeholder="🔍  Buscar solicitação..." oninput="renderClientTickets()">
+          <select id="clientFilterStatus" onchange="renderClientTickets()">
+            <option value="">Todos os status</option>
+            <option value="open">Aberto</option>
+            <option value="progress">Em andamento</option>
+            <option value="resolved">Resolvido</option>
+            <option value="closed">Encerrado</option>
+          </select>
+        </div>
+        <div id="clientTicketList" class="ticket-list"></div>
+      </div>
+
+      <!-- CLIENT NEW TICKET -->
+      <div id="client-new" class="hidden">
+        <div class="page-title">Nova Solicitação</div>
+        <div class="page-subtitle">Preencha os dados para abrir um novo atendimento</div>
+        <div class="card" style="max-width:640px">
+          <div id="newTicketSuccess" class="alert alert-success hidden"></div>
+          <div class="form-group">
+            <label>Título da solicitação *</label>
+            <input class="form-control" id="nt_title" placeholder="Ex: Erro no sistema de notas fiscais">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Tipo *</label>
+              <select class="form-control" id="nt_type">
+                <option value="">Selecione...</option>
+                <option value="support">Suporte</option>
+                <option value="project">Novo Projeto</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Prioridade *</label>
+              <select class="form-control" id="nt_priority">
+                <option value="low">Baixa</option>
+                <option value="medium">Média</option>
+                <option value="high">Alta</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Descrição detalhada *</label>
+            <textarea class="form-control" id="nt_desc" placeholder="Descreva com detalhes o problema ou a necessidade..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Contato preferido para notificações</label>
+            <select class="form-control" id="nt_notif">
+              <option value="email">E-mail</option>
+              <option value="sms">SMS / WhatsApp</option>
+              <option value="both">Ambos</option>
+            </select>
+          </div>
+          <button class="btn btn-accent" onclick="submitTicket()">✅ Abrir Solicitação</button>
+        </div>
+      </div>
+
+      <!-- CLIENT PROFILE -->
+      <div id="client-profile" class="hidden">
+        <div class="page-title">Meu Perfil</div>
+        <div class="page-subtitle">Seus dados cadastrais</div>
+        <div class="card" style="max-width:480px" id="clientProfileCard"></div>
+      </div>
+
+      <!-- CLIENT TICKET DETAIL -->
+      <div id="client-ticket-detail" class="hidden ticket-detail">
+        <button class="btn btn-ghost btn-sm mb-4" onclick="clientNav('dashboard')">← Voltar</button>
+        <div id="clientTicketDetailContent"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ==================== INTERNAL APP ==================== -->
+<div id="appInternal" class="hidden">
+  <header class="app-header">
+    <div class="logo">TOTT<span>EC</span> <span style="font-size:13px;font-weight:400;color:rgba(255,255,255,.5);margin-left:4px">| Módulo de Atendimento</span><span class="db-badge" id="dbBadgeInternal"></span></div>
+    <div class="header-user">
+      <div class="avatar" id="internalAvatar">A</div>
+      <span id="internalUserName" style="font-size:13px"></span>
+      <button class="btn btn-ghost btn-sm" onclick="doLogout()">Sair</button>
+    </div>
+  </header>
+  <div class="app-layout">
+    <nav class="sidebar">
+      <div class="sidebar-section">Atendimento</div>
+      <div class="sidebar-item active" onclick="internalNav('dashboard')" id="inav-dashboard">
+        <span class="icon">📊</span> Dashboard
+      </div>
+      <div class="sidebar-item" onclick="internalNav('tickets')" id="inav-tickets">
+        <span class="icon">📋</span> Solicitações
+      </div>
+      <div class="sidebar-item" onclick="internalNav('hours')" id="inav-hours">
+        <span class="icon">⏱️</span> Horas Lançadas
+      </div>
+      <div class="sidebar-section">Administração</div>
+      <div class="sidebar-item" onclick="internalNav('techs')" id="inav-techs">
+        <span class="icon">👥</span> Técnicos
+      </div>
+      <div class="sidebar-item" onclick="internalNav('clients')" id="inav-clients">
+        <span class="icon">🏢</span> Clientes
+      </div>
+      <div class="sidebar-item" onclick="internalNav('smtp')" id="inav-smtp">
+        <span class="icon">📧</span> Config. SMTP
+      </div>
+    </nav>
+    <main class="main-content">
+
+      <!-- INTERNAL DASHBOARD -->
+      <div id="internal-dashboard">
+        <div class="page-title">Dashboard</div>
+        <div class="page-subtitle">Visão geral dos atendimentos</div>
+        <div class="stats-grid" id="internalStats"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+          <div class="card">
+            <div class="card-title">Solicitações Recentes</div>
+            <div id="recentTickets"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Horas por Técnico (Projetos)</div>
+            <div id="hoursByTech"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERNAL TICKETS -->
+      <div id="internal-tickets" class="hidden">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <div class="page-title">Solicitações</div>
+            <div class="page-subtitle">Gerenciamento de todos os atendimentos</div>
+          </div>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="intSearch" placeholder="🔍  Buscar..." oninput="renderInternalTickets()">
+          <select id="intFilterStatus" onchange="renderInternalTickets()">
+            <option value="">Todos os status</option>
+            <option value="open">Aberto</option>
+            <option value="progress">Em andamento</option>
+            <option value="resolved">Resolvido</option>
+            <option value="closed">Encerrado</option>
+          </select>
+          <select id="intFilterType" onchange="renderInternalTickets()">
+            <option value="">Todos os tipos</option>
+            <option value="support">Suporte</option>
+            <option value="project">Novo Projeto</option>
+          </select>
+          <select id="intFilterTech" onchange="renderInternalTickets()">
+            <option value="">Todos os técnicos</option>
+          </select>
+          <select id="intFilterCompany" onchange="renderInternalTickets()">
+            <option value="">Todas as empresas</option>
+          </select>
+        </div>
+        <div id="internalTicketList" class="ticket-list"></div>
+      </div>
+
+      <!-- INTERNAL HOURS REPORT -->
+      <div id="internal-hours" class="hidden">
+        <div class="page-title">Horas Lançadas</div>
+        <div class="page-subtitle">Consolidado de horas em projetos</div>
+        <div id="hoursReport"></div>
+      </div>
+
+      <!-- INTERNAL TECHS -->
+      <div id="internal-techs" class="hidden">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <div class="page-title">Técnicos</div>
+            <div class="page-subtitle">Equipe de atendimento TOTTEC</div>
+          </div>
+          <button class="btn btn-accent" onclick="showAddTechModal()">+ Adicionar Técnico</button>
+        </div>
+        <div id="techList"></div>
+      </div>
+
+      <!-- INTERNAL CLIENTS -->
+      <div id="internal-clients" class="hidden">
+        <div class="page-title">Clientes Cadastrados</div>
+        <div class="page-subtitle">Todos os clientes com conta no portal</div>
+        <div id="clientsList"></div>
+      </div>
+
+      <!-- INTERNAL SMTP -->
+      <div id="internal-smtp" class="hidden smtp-section">
+        <div class="page-title">Configuração SMTP</div>
+        <div class="page-subtitle">Parâmetros para envio de e-mails aos clientes</div>
+        <div class="card">
+          <div class="alert alert-info text-sm">
+            <span>ℹ️</span>
+            <span>Configure o servidor SMTP para envio real de e-mails. Sem esta configuração, as notificações serão simuladas no sistema.</span>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Servidor SMTP</label>
+              <input class="form-control" id="smtp_host" placeholder="smtp.gmail.com">
+            </div>
+            <div class="form-group">
+              <label>Porta</label>
+              <input class="form-control" id="smtp_port" placeholder="587" type="number">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Usuário (e-mail remetente)</label>
+            <input class="form-control" id="smtp_user" placeholder="atendimento@tottec.com.br">
+          </div>
+          <div class="form-group">
+            <label>Senha / App Password</label>
+            <input class="form-control" id="smtp_pass" type="password" placeholder="••••••••••••">
+          </div>
+          <div class="form-group">
+            <label>Nome do remetente</label>
+            <input class="form-control" id="smtp_name" placeholder="TOTTEC Atendimento">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Criptografia</label>
+              <select class="form-control" id="smtp_enc">
+                <option value="TLS">STARTTLS</option>
+                <option value="SSL">SSL/TLS</option>
+                <option value="none">Nenhuma</option>
+              </select>
+            </div>
+            <div></div>
+          </div>
+          <div class="flex gap-3">
+            <button class="btn btn-primary" onclick="saveSMTP()">💾 Salvar configuração</button>
+            <button class="btn btn-ghost" onclick="testSMTP()">🔌 Testar conexão</button>
+          </div>
+        </div>
+
+        <div class="card mt-4">
+          <div class="card-title">📱 Configuração de SMS / WhatsApp</div>
+          <div class="alert alert-info text-sm">
+            <span>ℹ️</span>
+            <span>Integração via Twilio ou API WhatsApp Business. Configure a chave de API abaixo.</span>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Provedor</label>
+              <select class="form-control" id="sms_provider">
+                <option value="twilio">Twilio (SMS)</option>
+                <option value="whatsapp">WhatsApp Business API</option>
+                <option value="zenvia">Zenvia</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Número remetente</label>
+              <input class="form-control" id="sms_from" placeholder="+5551999999999">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Account SID / API Key</label>
+            <input class="form-control" id="sms_sid" placeholder="ACxxxxxxxxxxxxxxxx">
+          </div>
+          <div class="form-group">
+            <label>Auth Token / Secret</label>
+            <input class="form-control" id="sms_token" type="password" placeholder="••••••••••••">
+          </div>
+          <button class="btn btn-primary" onclick="saveSMS()">💾 Salvar configuração SMS</button>
+        </div>
+      </div>
+
+      <!-- INTERNAL TICKET DETAIL -->
+      <div id="internal-ticket-detail" class="hidden ticket-detail">
+        <button class="btn btn-ghost btn-sm mb-4" onclick="internalNav('tickets')">← Voltar</button>
+        <div id="internalTicketDetailContent"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ==================== ADMIN APP ==================== -->
+<div id="appAdmin" class="hidden">
+  <header class="app-header">
+    <div class="logo">TOTT<span>EC</span> <span style="font-size:13px;font-weight:400;color:rgba(255,255,255,.5);margin-left:4px">| Módulo Administrativo</span><span class="db-badge" id="dbBadgeAdmin"></span></div>
+    <div class="header-user">
+      <div class="avatar" id="adminAvatar">A</div>
+      <span id="adminUserName" style="font-size:13px"></span>
+      <button class="btn btn-ghost btn-sm" onclick="doLogout()">Sair</button>
+    </div>
+  </header>
+  <div class="app-layout">
+    <nav class="sidebar">
+      <div class="sidebar-section">Cadastros</div>
+      <div class="sidebar-item active" onclick="adminNav('companies')" id="anav-companies">
+        <span class="icon">🏢</span> Empresas / Clientes
+      </div>
+      <div class="sidebar-item" onclick="adminNav('users')" id="anav-users">
+        <span class="icon">👥</span> Usuários do Portal
+      </div>
+      <div class="sidebar-section">Visão Geral</div>
+      <div class="sidebar-item" onclick="adminNav('overview')" id="anav-overview">
+        <span class="icon">📊</span> Resumo
+      </div>
+    </nav>
+    <main class="main-content">
+
+      <!-- ADMIN COMPANIES -->
+      <div id="admin-companies">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <div class="page-title">Empresas / Clientes</div>
+            <div class="page-subtitle">Cadastro de clientes habilitados e dados contratuais</div>
+          </div>
+          <button class="btn btn-accent" onclick="showCompanyModal()">+ Nova Empresa</button>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="companySearch" placeholder="🔍  Buscar empresa, CNPJ..." oninput="renderCompanies()">
+          <select id="companyFilterStatus" onchange="renderCompanies()">
+            <option value="">Todos</option>
+            <option value="ativo">Ativos</option>
+            <option value="inativo">Inativos</option>
+          </select>
+        </div>
+        <div id="companyList"></div>
+      </div>
+
+      <!-- ADMIN USERS -->
+      <div id="admin-users" class="hidden">
+        <div class="page-title">Usuários do Portal</div>
+        <div class="page-subtitle">Usuários cadastrados e seus vínculos com empresas</div>
+        <div id="adminUserList"></div>
+      </div>
+
+      <!-- ADMIN OVERVIEW -->
+      <div id="admin-overview" class="hidden">
+        <div class="page-title">Resumo Administrativo</div>
+        <div class="page-subtitle">Visão geral de contratos e acessos</div>
+        <div class="stats-grid" id="adminStats"></div>
+        <div id="adminOverviewContent"></div>
+      </div>
+
+      <!-- ADMIN COMPANY DETAIL -->
+      <div id="admin-company-detail" class="hidden">
+        <button class="btn btn-ghost btn-sm mb-4" onclick="adminNav('companies')">← Voltar</button>
+        <div id="adminCompanyDetailContent"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ==================== MODALS ==================== -->
+<!-- Company Modal -->
+<div id="modalCompany" class="modal-overlay hidden">
+  <div class="modal modal-lg">
+    <div class="modal-title" id="modalCompanyTitle">Nova Empresa</div>
+    <input type="hidden" id="companyId">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchCompanyTab('dados',this)">Dados Cadastrais</button>
+      <button class="tab-btn" onclick="switchCompanyTab('contrato',this)">Contrato</button>
+      <button class="tab-btn" onclick="switchCompanyTab('usuarios',this)">Usuários Autorizados</button>
+    </div>
+
+    <!-- TAB: DADOS -->
+    <div id="ctab-dados">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Razão Social *</label>
+          <input class="form-control" id="co_razao" placeholder="Nome completo da empresa">
+        </div>
+        <div class="form-group">
+          <label>Nome Fantasia</label>
+          <input class="form-control" id="co_fantasia" placeholder="Nome de exibição">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>CNPJ *</label>
+          <input class="form-control" id="co_cnpj" placeholder="00.000.000/0001-00" maxlength="18">
+        </div>
+        <div class="form-group">
+          <label>Inscrição Estadual</label>
+          <input class="form-control" id="co_ie" placeholder="IE">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Endereço</label>
+        <input class="form-control" id="co_endereco" placeholder="Rua, número, complemento">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Cidade</label>
+          <input class="form-control" id="co_cidade" placeholder="Cidade">
+        </div>
+        <div class="form-group">
+          <label>Estado</label>
+          <select class="form-control" id="co_estado">
+            <option value="">UF</option>
+            <option>AC</option><option>AL</option><option>AP</option><option>AM</option>
+            <option>BA</option><option>CE</option><option>DF</option><option>ES</option>
+            <option>GO</option><option>MA</option><option>MT</option><option>MS</option>
+            <option>MG</option><option>PA</option><option>PB</option><option>PR</option>
+            <option>PE</option><option>PI</option><option>RJ</option><option>RN</option>
+            <option>RS</option><option>RO</option><option>RR</option><option>SC</option>
+            <option>SP</option><option>SE</option><option>TO</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>CEP</label>
+          <input class="form-control" id="co_cep" placeholder="00000-000" maxlength="9">
+        </div>
+        <div class="form-group">
+          <label>Site</label>
+          <input class="form-control" id="co_site" placeholder="www.empresa.com.br">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Contato Principal</label>
+          <input class="form-control" id="co_contato" placeholder="Nome do responsável">
+        </div>
+        <div class="form-group">
+          <label>Cargo</label>
+          <input class="form-control" id="co_cargo" placeholder="Ex: Gerente de TI">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>E-mail de contato</label>
+          <input class="form-control" id="co_email" type="email" placeholder="contato@empresa.com.br">
+        </div>
+        <div class="form-group">
+          <label>Telefone</label>
+          <input class="form-control" id="co_fone" placeholder="(51) 99999-9999">
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: CONTRATO -->
+    <div id="ctab-contrato" class="hidden">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Número do Contrato</label>
+          <input class="form-control" id="co_contrato_num" placeholder="Ex: CTR-2024-001">
+        </div>
+        <div class="form-group">
+          <label>Tipo de Contrato</label>
+          <select class="form-control" id="co_contrato_tipo">
+            <option value="">Selecione...</option>
+            <option value="suporte">Suporte Técnico</option>
+            <option value="projeto">Projetos</option>
+            <option value="misto">Suporte + Projetos</option>
+            <option value="consultoria">Consultoria</option>
+            <option value="bpo">BPO Educacional</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Data de Início</label>
+          <input class="form-control" id="co_inicio" type="date">
+        </div>
+        <div class="form-group">
+          <label>Data de Término</label>
+          <input class="form-control" id="co_fim" type="date">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Horas Contratadas / mês</label>
+          <input class="form-control" id="co_horas" type="number" placeholder="Ex: 20">
+        </div>
+        <div class="form-group">
+          <label>Valor Mensal (R$)</label>
+          <input class="form-control" id="co_valor" type="number" placeholder="0,00">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Observações contratuais</label>
+        <textarea class="form-control" id="co_obs" placeholder="Cláusulas, SLA, observações importantes..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select class="form-control" id="co_ativo">
+          <option value="ativo">Ativo</option>
+          <option value="inativo">Inativo</option>
+          <option value="negociacao">Em negociação</option>
+          <option value="encerrado">Encerrado</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- TAB: USUARIOS -->
+    <div id="ctab-usuarios" class="hidden">
+      <div class="alert alert-info text-sm">
+        <span>ℹ️</span>
+        <span>Adicione os e-mails dos usuários autorizados a abrir solicitações pelo portal. Somente e-mails cadastrados aqui poderão se registrar.</span>
+      </div>
+      <div class="form-group">
+        <label>Adicionar e-mail autorizado</label>
+        <div class="flex gap-3">
+          <input class="form-control" id="newUserEmail" type="email" placeholder="usuario@empresa.com.br" onkeydown="if(event.key==='Enter'){addAuthorizedEmail();event.preventDefault()}">
+          <input class="form-control" id="newUserNome" type="text" placeholder="Nome (opcional)" style="max-width:180px">
+          <button class="btn btn-primary" onclick="addAuthorizedEmail()">Adicionar</button>
+        </div>
+      </div>
+      <div id="authorizedEmailList" style="margin-top:8px;min-height:40px"></div>
+      <p class="text-sm text-muted mt-3">Usuários já registrados vinculados a esta empresa:</p>
+      <div id="registeredUserList" class="mt-2"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalCompany')">Cancelar</button>
+      <button class="btn btn-accent" onclick="saveCompany()">💾 Salvar Empresa</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Tech Modal -->
+<div id="modalAddTech" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-title">Adicionar Técnico</div>
+    <div class="form-group">
+      <label>Nome completo</label>
+      <input class="form-control" id="tech_name" placeholder="Nome do técnico">
+    </div>
+    <div class="form-group">
+      <label>E-mail</label>
+      <input class="form-control" id="tech_email" type="email" placeholder="tecnico@tottec.com.br">
+    </div>
+    <div class="form-group">
+      <label>Especialidade</label>
+      <input class="form-control" id="tech_spec" placeholder="Ex: Suporte TI, Implantação ERP">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalAddTech')">Cancelar</button>
+      <button class="btn btn-accent" onclick="saveTech()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Time Entry Modal -->
+<div id="modalAddTime" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-title">Lançar Horas</div>
+    <input type="hidden" id="timeTicketId">
+    <div class="form-group">
+      <label>Data</label>
+      <input class="form-control" id="time_date" type="date">
+    </div>
+    <div class="form-group">
+      <label>Horas</label>
+      <input class="form-control" id="time_hours" type="number" step="0.5" min="0.5" placeholder="Ex: 2.5">
+    </div>
+    <div class="form-group">
+      <label>Descrição da atividade</label>
+      <textarea class="form-control" id="time_desc" placeholder="Descreva o que foi realizado..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalAddTime')">Cancelar</button>
+      <button class="btn btn-success" onclick="saveTimeEntry()">Lançar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Send Notification Modal -->
+<div id="modalNotif" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-title">📨 Enviar Notificação ao Cliente</div>
+    <input type="hidden" id="notifTicketId">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Canal</label>
+        <select class="form-control" id="notif_channel">
+          <option value="email">📧 E-mail</option>
+          <option value="sms">📱 SMS/WhatsApp</option>
+          <option value="both">Ambos</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tipo de mensagem</label>
+        <select class="form-control" id="notif_type" onchange="updateNotifTemplate()">
+          <option value="update">Atualização de status</option>
+          <option value="start">Início do atendimento</option>
+          <option value="resolved">Solicitação resolvida</option>
+          <option value="info">Informação adicional</option>
+          <option value="custom">Mensagem personalizada</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Assunto (e-mail)</label>
+      <input class="form-control" id="notif_subject" placeholder="Assunto do e-mail">
+    </div>
+    <div class="form-group">
+      <label>Mensagem</label>
+      <textarea class="form-control" id="notif_message" style="min-height:120px"></textarea>
+    </div>
+    <div class="notif-preview" id="notifPreview"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modalNotif')">Cancelar</button>
+      <button class="btn btn-accent" onclick="sendNotification()">📨 Enviar Notificação</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SCRIPT ==================== -->
+<script>
+// ===================== STATE =====================
+let state = {
+  currentUser: null,
+  currentMode: null, // 'client' | 'internal' | 'admin'
+  currentTicket: null,
+  editingCompanyId: null,
+  authorizedEmails: [], // temp list while editing company
+};
+
+// ===================== SUPABASE CONFIG =====================
+const SUPABASE_CFG_KEY = 'tottec_supabase_cfg';
+
+// Credenciais do projeto TOTTEC (piloto)
+const PILOT_URL = 'https://ralxqidxnfejlaazhznp.supabase.co';
+const PILOT_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJhbHhxaWR4bmZlamxhYXpoem5wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA2MTI5NzgsImV4cCI6MjA5NjE4ODk3OH0.TVQNGcVK4tpRM31-T76abN3d65yB37cQN0HR3psnkMI';
+
+// In-memory cache — single source of truth at runtime
+let MEM = { companies:[], clients:[], techs:[], tickets:[], notifications:[], smtp:{}, sms:{} };
+
+const DB = {
+  sb: null,
+  configured: false,
+
+  init(url, key) {
+    this.sb = window.supabase.createClient(url, key);
+    this.configured = true;
+    localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify({ url, key }));
+  },
+
+  async loadAll() {
+    const [co, cl, tc, tk, no, smtp, sms] = await Promise.all([
+      this.sb.from('companies').select('*').order('razao'),
+      this.sb.from('portal_users').select('*'),
+      this.sb.from('techs').select('*'),
+      this.sb.from('tickets').select('*').order('updated_at', { ascending: false }),
+      this.sb.from('notifications').select('*').order('sent_at', { ascending: false }),
+      this.sb.from('settings').select('value').eq('key','smtp').maybeSingle(),
+      this.sb.from('settings').select('value').eq('key','sms').maybeSingle(),
+    ]);
+    MEM.companies     = (co.data  || []).map(fromDBCompany);
+    MEM.clients       = (cl.data  || []).map(fromDBClient);
+    MEM.techs         = (tc.data  || []).map(fromDBTech);
+    MEM.tickets       = (tk.data  || []).map(fromDBTicket);
+    MEM.notifications = (no.data  || []).map(fromDBNotif);
+    MEM.smtp          = smtp.data?.value || {};
+    MEM.sms           = sms.data?.value  || {};
+  },
+
+  async upsertRows(table, rows) {
+    if (!this.configured || !rows.length) return;
+    const { error } = await this.sb.from(table).upsert(rows, { onConflict: 'id' });
+    if (error) throw error;
+  },
+
+  async upsertSetting(key, val) {
+    if (!this.configured) return;
+    const { error } = await this.sb.from('settings').upsert({ key, value: val }, { onConflict: 'key' });
+    if (error) throw error;
+  },
+};
+
+// ===================== FIELD TRANSFORMS =====================
+function fromDBCompany(r) {
+  return { id:r.id, razao:r.razao, fantasia:r.fantasia, cnpj:r.cnpj, ie:r.ie,
+    endereco:r.endereco, cidade:r.cidade, estado:r.estado, cep:r.cep, site:r.site,
+    contato:r.contato, cargo:r.cargo, email:r.email, fone:r.fone,
+    contratoNum:r.contrato_num, contratoTipo:r.contrato_tipo,
+    inicio:r.inicio, fim:r.fim, horas:r.horas, valor:r.valor,
+    obs:r.obs, status:r.status, authorizedEmails:r.authorized_emails||[] };
+}
+function toDBCompany(c) {
+  return { id:c.id, razao:c.razao, fantasia:c.fantasia||null, cnpj:c.cnpj||null, ie:c.ie||null,
+    endereco:c.endereco||null, cidade:c.cidade||null, estado:c.estado||null, cep:c.cep||null, site:c.site||null,
+    contato:c.contato||null, cargo:c.cargo||null, email:c.email||null, fone:c.fone||null,
+    contrato_num:c.contratoNum||null, contrato_tipo:c.contratoTipo||null,
+    inicio:c.inicio||null, fim:c.fim||null,
+    horas:c.horas?Number(c.horas):null, valor:c.valor?Number(c.valor):null,
+    obs:c.obs||null, status:c.status||'ativo', authorized_emails:c.authorizedEmails||[] };
+}
+
+function fromDBClient(r) {
+  return { id:r.id, name:r.name, email:r.email, password:r.password, companyId:r.company_id, phone:r.phone };
+}
+function toDBClient(c) {
+  return { id:c.id, name:c.name, email:c.email, password:c.password, company_id:c.companyId||null, phone:c.phone||null };
+}
+
+function fromDBTech(r) { return { id:r.id, name:r.name, email:r.email, spec:r.spec }; }
+function toDBTech(t)   { return { id:t.id, name:t.name, email:t.email||null, spec:t.spec||null }; }
+
+function fromDBTicket(r) {
+  return { id:r.id, clientId:r.client_id, title:r.title, description:r.description,
+    type:r.type, priority:r.priority, status:r.status, techId:r.tech_id,
+    notifPref:r.notif_pref, timeline:r.timeline||[], timeEntries:r.time_entries||[],
+    createdAt:r.created_at, updatedAt:r.updated_at };
+}
+function toDBTicket(t) {
+  return { id:t.id, client_id:t.clientId, title:t.title, description:t.description||null,
+    type:t.type, priority:t.priority, status:t.status, tech_id:t.techId||null,
+    notif_pref:t.notifPref, timeline:t.timeline||[], time_entries:t.timeEntries||[],
+    created_at:t.createdAt, updated_at:t.updatedAt };
+}
+
+function fromDBNotif(r) {
+  return { id:r.id, ticketId:r.ticket_id, channel:r.channel, subject:r.subject,
+    message:r.message, sentTo:r.sent_to, sentAt:r.sent_at };
+}
+function toDBNotif(n) {
+  return { id:n.id, ticket_id:n.ticketId, channel:n.channel, subject:n.subject,
+    message:n.message, sent_to:n.sentTo, sent_at:n.sentAt };
+}
+
+// ===================== SYNC HELPERS =====================
+function syncToSupabase(key, val) {
+  if (!DB.configured) return;
+  const ops = {
+    companies:    () => DB.upsertRows('companies',    (val||[]).map(toDBCompany)),
+    clients:      () => DB.upsertRows('portal_users', (val||[]).map(toDBClient)),
+    techs:        () => DB.upsertRows('techs',        (val||[]).map(toDBTech)),
+    tickets:      () => DB.upsertRows('tickets',      (val||[]).map(toDBTicket)),
+    notifications:() => DB.upsertRows('notifications',(val||[]).map(toDBNotif)),
+    smtp:         () => DB.upsertSetting('smtp', val),
+    sms:          () => DB.upsertSetting('sms', val),
+  };
+  if (ops[key]) ops[key]().catch(e => {
+    console.error('Supabase sync error [' + key + ']:', e);
+    toast('Erro ao sincronizar com o banco de dados.', 'error');
+  });
+}
+
+// ===================== STORAGE HELPERS =====================
+// load() reads from in-memory cache (populated from Supabase or localStorage on startup)
+function load(key, def) {
+  return MEM[key] !== undefined ? MEM[key] : def;
+}
+
+// save() updates cache + syncs to Supabase (or localStorage fallback)
+function save(key, val) {
+  MEM[key] = val;
+  if (DB.configured) {
+    syncToSupabase(key, val);
+  } else {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) { console.warn(e); }
+  }
+}
+
+// ===================== DATA INIT =====================
+function getSampleData() {
+  const now = new Date();
+  const d    = (o) => new Date(now - o * 86400000).toISOString();
+  const dDay = (o) => new Date(now - o * 86400000).toISOString().substring(0,10);
+  return {
+    companies: [{
+      id:'emp1', razao:'Empresa Demo Ltda', fantasia:'Empresa Demo',
+      cnpj:'12.345.678/0001-90', ie:'', endereco:'Av. Principal, 1000, Sala 101',
+      cidade:'Porto Alegre', estado:'RS', cep:'90000-001', site:'www.empresa-demo.com.br',
+      contato:'João Silva', cargo:'Gerente de TI', email:'joao@empresa.com', fone:'(51) 99999-1111',
+      contratoNum:'CTR-2024-001', contratoTipo:'misto', inicio:dDay(180), fim:dDay(-180),
+      horas:20, valor:3500, obs:'SLA de 4 horas para chamados críticos.', status:'ativo',
+      authorizedEmails:[{ email:'joao@empresa.com', nome:'João Silva' }],
+    }],
+    clients: [{ id:'c1', name:'João Silva', email:'joao@empresa.com', password:'123456', companyId:'emp1', phone:'(51) 99999-1111' }],
+    techs: [
+      { id:'t1', name:'Carlos Menezes', email:'carlos@tottec.com.br', spec:'Suporte TI' },
+      { id:'t2', name:'Ana Rodrigues',  email:'ana@tottec.com.br',    spec:'Implantação ERP' },
+      { id:'t3', name:'Pedro Alves',    email:'pedro@tottec.com.br',  spec:'Gestão de Projetos' },
+    ],
+    tickets: [
+      { id:'TKT-001', clientId:'c1', title:'Erro no módulo de relatórios do ERP',
+        description:'Ao gerar relatório de faturamento mensal, o sistema apresenta erro 500.',
+        type:'support', priority:'high', status:'progress', techId:'t1',
+        notifPref:'email', createdAt:d(5), updatedAt:d(1),
+        timeline:[
+          { at:d(5), type:'created', msg:'Solicitação aberta pelo cliente.' },
+          { at:d(4), type:'status',  msg:'Status alterado para Em andamento.' },
+          { at:d(3), type:'note',    msg:'Técnico Carlos Menezes atribuído.', author:'Carlos Menezes' },
+          { at:d(2), type:'notif',   msg:'Notificação enviada ao cliente: Início do atendimento.' },
+        ], timeEntries:[] },
+      { id:'TKT-002', clientId:'c1', title:'Implantação de CRM – Proposta inicial',
+        description:'Necessitamos de proposta para implantação de CRM Salesforce para equipe de vendas.',
+        type:'project', priority:'medium', status:'open', techId:'t3',
+        notifPref:'both', createdAt:d(3), updatedAt:d(3),
+        timeline:[
+          { at:d(3), type:'created', msg:'Solicitação aberta pelo cliente.' },
+          { at:d(2), type:'note',    msg:'Técnico Pedro Alves atribuído.', author:'Pedro Alves' },
+        ],
+        timeEntries:[{ id:'te1', techId:'t3', date:dDay(2), hours:2, desc:'Levantamento de requisitos inicial', loggedAt:d(2) }] },
+      { id:'TKT-003', clientId:'c1', title:'Treinamento equipe no novo sistema',
+        description:'Treinamento para 10 colaboradores no módulo financeiro.',
+        type:'project', priority:'low', status:'resolved', techId:'t2',
+        notifPref:'email', createdAt:d(10), updatedAt:d(1),
+        timeline:[
+          { at:d(10), type:'created', msg:'Solicitação aberta pelo cliente.' },
+          { at:d(9),  type:'status',  msg:'Status alterado para Em andamento.' },
+          { at:d(5),  type:'note',    msg:'Treinamento realizado com sucesso.', author:'Ana Rodrigues' },
+          { at:d(1),  type:'status',  msg:'Status alterado para Resolvido.' },
+          { at:d(1),  type:'notif',   msg:'Notificação enviada ao cliente: Solicitação resolvida.' },
+        ],
+        timeEntries:[
+          { id:'te2', techId:'t2', date:dDay(5), hours:8, desc:'Treinamento presencial módulo financeiro', loggedAt:d(5) },
+          { id:'te3', techId:'t2', date:dDay(4), hours:4, desc:'Elaboração de material didático', loggedAt:d(4) },
+        ] },
+    ],
+    notifications: [],
+    smtp: {}, sms: {},
+  };
+}
+
+async function initSampleDataSupabase() {
+  const sd = getSampleData();
+  await DB.upsertRows('companies',    sd.companies.map(toDBCompany));
+  await DB.upsertRows('portal_users', sd.clients.map(toDBClient));
+  await DB.upsertRows('techs',        sd.techs.map(toDBTech));
+  await DB.upsertRows('tickets',      sd.tickets.map(toDBTicket));
+}
+
+function initSampleDataLocal() {
+  const sd = getSampleData();
+  MEM.companies = sd.companies; MEM.clients = sd.clients;
+  MEM.techs = sd.techs; MEM.tickets = sd.tickets;
+  MEM.notifications = []; MEM.smtp = {}; MEM.sms = {};
+  // Persist to localStorage
+  ['companies','clients','techs','tickets','notifications','smtp','sms'].forEach(k => {
+    try { localStorage.setItem(k, JSON.stringify(MEM[k])); } catch(e) {}
+  });
+}
+
+// ===================== SETUP / CONNECT =====================
+async function connectSupabase() {
+  const url = document.getElementById('setup_url').value.trim();
+  const key = document.getElementById('setup_key').value.trim();
+  if (!url || !key) { showError('setupError','Informe a URL e a chave anon do Supabase.'); return; }
+  hideError('setupError');
+
+  showLoading('Conectando ao Supabase...');
+  try {
+    DB.init(url, key);
+    // Test connection
+    const { error:testErr } = await DB.sb.from('companies').select('id').limit(1);
+    if (testErr) throw testErr;
+
+    // Migrate localStorage if requested
+    if (document.getElementById('doMigrate')?.checked) {
+      updateLoading('Migrando dados locais...');
+      const lsKeys = ['companies','clients','techs','tickets','notifications'];
+      const transforms = { companies:toDBCompany, clients:toDBClient, techs:toDBTech, tickets:toDBTicket, notifications:toDBNotif };
+      const tables = { companies:'companies', clients:'portal_users', techs:'techs', tickets:'tickets', notifications:'notifications' };
+      for (const k of lsKeys) {
+        const rows = loadLS(k);
+        if (rows.length) await DB.upsertRows(tables[k], rows.map(transforms[k]));
+      }
+      const smtp = loadLS('smtp', null); if (smtp) await DB.upsertSetting('smtp', smtp);
+      const sms  = loadLS('sms',  null); if (sms)  await DB.upsertSetting('sms', sms);
+    }
+
+    updateLoading('Carregando dados...');
+    await DB.loadAll();
+
+    if (MEM.companies.length === 0) {
+      updateLoading('Criando dados de demonstração...');
+      await initSampleDataSupabase();
+      await DB.loadAll();
+    }
+
+    hideLoading();
+    showPage('pageSelector');
+    toast('Conectado ao Supabase! ✅', 'success');
+  } catch(e) {
+    hideLoading();
+    showError('setupError', 'Erro: ' + (e.message || e.details || JSON.stringify(e)));
+    DB.configured = false; DB.sb = null;
+    localStorage.removeItem(SUPABASE_CFG_KEY);
+  }
+}
+
+function useLocalStorage() {
+  // Load from localStorage (or create sample data if empty)
+  const hasData = localStorage.getItem('companies');
+  if (hasData) {
+    MEM.companies     = loadLS('companies');
+    MEM.clients       = loadLS('clients');
+    MEM.techs         = loadLS('techs');
+    MEM.tickets       = loadLS('tickets');
+    MEM.notifications = loadLS('notifications');
+    MEM.smtp          = loadLS('smtp', {});
+    MEM.sms           = loadLS('sms', {});
+    if (!MEM.companies.length && !MEM.clients.length) initSampleDataLocal();
+  } else {
+    initSampleDataLocal();
+  }
+  showPage('pageSelector');
+}
+
+function loadLS(key, def = []) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+
+function showLoading(msg) {
+  document.getElementById('loadingMsg').textContent = msg || 'Carregando...';
+  document.getElementById('loadingOverlay').classList.remove('hidden');
+}
+function updateLoading(msg) { document.getElementById('loadingMsg').textContent = msg; }
+function hideLoading() { document.getElementById('loadingOverlay').classList.add('hidden'); }
+
+// ===================== STARTUP =====================
+async function startup() {
+  // Usa config salva no navegador; se não houver, usa as credenciais do piloto
+  const stored = localStorage.getItem(SUPABASE_CFG_KEY);
+  const cfg = stored || (PILOT_URL ? JSON.stringify({ url: PILOT_URL, key: PILOT_KEY }) : null);
+  if (cfg) {
+    showLoading('Conectando ao Supabase...');
+    try {
+      const { url, key } = JSON.parse(cfg);
+      DB.init(url, key);
+      updateLoading('Carregando dados...');
+      await DB.loadAll();
+      if (MEM.companies.length === 0) {
+        updateLoading('Criando dados de demonstração...');
+        await initSampleDataSupabase();
+        await DB.loadAll();
+      }
+      hideLoading();
+      showPage('pageSelector');
+    } catch(e) {
+      hideLoading();
+      console.error('Falha ao reconectar:', e);
+      localStorage.removeItem(SUPABASE_CFG_KEY);
+      DB.configured = false; DB.sb = null;
+      showPage('pageSetup');
+    }
+  } else {
+    // Show migration offer if localStorage has data
+    const hasLS = localStorage.getItem('companies') || localStorage.getItem('tickets');
+    if (hasLS) document.getElementById('migrationOffer')?.classList.remove('hidden');
+    // Pre-fill if there was a previous URL
+    showPage('pageSetup');
+  }
+}
+
+function initData() { /* replaced by startup() */ }
+
+// ===================== NAVIGATION =====================
+function showPage(id) {
+  ['pageSetup','pageSelector','pageAdminLogin','pageClientLogin','pageInternalLogin','appClient','appInternal','appAdmin']
+    .forEach(p => document.getElementById(p).classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  if (id === 'pageSelector') setDbBadge();
+}
+
+function setDbBadge() {
+  ['Client','Internal','Admin'].forEach(n => {
+    const el = document.getElementById('dbBadge' + n);
+    if (!el) return;
+    if (DB.configured) { el.className = 'db-badge connected'; el.textContent = '🗄️ Supabase'; }
+    else               { el.className = 'db-badge local';     el.textContent = '💾 Local'; }
+  });
+  const sel = document.getElementById('selectorDbStatus');
+  if (sel) {
+    if (DB.configured) { sel.textContent = '🗄️ Conectado ao Supabase · Clique para reconfigurar'; }
+    else               { sel.textContent = '💾 Modo local (sem banco de dados) · Clique para conectar ao Supabase'; }
+  }
+}
+
+function showLogin(mode) {
+  if (mode === 'client')   showPage('pageClientLogin');
+  else if (mode === 'admin') showPage('pageAdminLogin');
+  else showPage('pageInternalLogin');
+}
+
+function switchAuthTab(tab) {
+  document.getElementById('authLogin').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('authRegister').classList.toggle('hidden', tab !== 'register');
+  document.getElementById('tabLoginBtn').classList.toggle('active', tab === 'login');
+  document.getElementById('tabRegisterBtn').classList.toggle('active', tab !== 'login');
+}
+
+function clientNav(section) {
+  ['dashboard','new','profile','ticket-detail'].forEach(s => {
+    document.getElementById('client-' + s).classList.add('hidden');
+  });
+  document.getElementById('client-' + section).classList.remove('hidden');
+  document.querySelectorAll('#appClient .sidebar-item').forEach(el => el.classList.remove('active'));
+  const nav = document.getElementById('cnav-' + section);
+  if (nav) nav.classList.add('active');
+  if (section === 'dashboard') renderClientDashboard();
+  if (section === 'profile') renderClientProfile();
+}
+
+function adminNav(section) {
+  ['companies','users','overview','company-detail'].forEach(s => {
+    document.getElementById('admin-' + s).classList.add('hidden');
+  });
+  document.getElementById('admin-' + section).classList.remove('hidden');
+  document.querySelectorAll('#appAdmin .sidebar-item').forEach(el => el.classList.remove('active'));
+  const nav = document.getElementById('anav-' + section);
+  if (nav) nav.classList.add('active');
+  if (section === 'companies') renderCompanies();
+  if (section === 'users')     renderAdminUsers();
+  if (section === 'overview')  renderAdminOverview();
+}
+
+function internalNav(section) {
+  ['dashboard','tickets','hours','techs','clients','smtp','ticket-detail'].forEach(s => {
+    document.getElementById('internal-' + s).classList.add('hidden');
+  });
+  document.getElementById('internal-' + section).classList.remove('hidden');
+  document.querySelectorAll('#appInternal .sidebar-item').forEach(el => el.classList.remove('active'));
+  const nav = document.getElementById('inav-' + section);
+  if (nav) nav.classList.add('active');
+  if (section === 'dashboard') renderInternalDashboard();
+  if (section === 'tickets')   { populateTechFilter(); renderInternalTickets(); }
+  if (section === 'hours')     renderHoursReport();
+  if (section === 'techs')     renderTechs();
+  if (section === 'clients')   renderClients();
+  if (section === 'smtp')      loadSMTPForm();
+}
+
+// ===================== AUTH =====================
+function doAdminLogin() {
+  const email = document.getElementById('adminEmail').value.trim();
+  const pass  = document.getElementById('adminPassword').value;
+  const ADMIN_USERS = [
+    { id: 'a1', name: 'Administrador', email: 'admin@tottec.com.br', password: 'tottec2024' },
+  ];
+  const user = ADMIN_USERS.find(u => u.email === email && u.password === pass);
+  if (!user) { showError('adminLoginError', 'Credenciais inválidas.'); return; }
+  hideError('adminLoginError');
+  state.currentUser = user;
+  state.currentMode = 'admin';
+  showPage('appAdmin');
+  document.getElementById('adminUserName').textContent = user.name;
+  document.getElementById('adminAvatar').textContent = user.name[0].toUpperCase();
+  adminNav('companies');
+}
+
+function doClientLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPassword').value;
+  const clients = load('clients', []);
+  const user = clients.find(c => c.email === email && c.password === pass);
+  if (!user) { showError('loginError', 'E-mail ou senha incorretos.'); return; }
+  hideError('loginError');
+  state.currentUser = user;
+  state.currentMode = 'client';
+  showPage('appClient');
+  document.getElementById('clientUserName').textContent = user.name;
+  document.getElementById('clientAvatar').textContent = user.name[0].toUpperCase();
+  // Show company badge
+  const badge = document.getElementById('clientCompanyBadge');
+  const company = getCompanyOfUser(user);
+  if (company) {
+    badge.textContent = '🏢 ' + (company.fantasia || company.razao);
+    badge.style.display = 'block';
+  } else {
+    badge.style.display = 'none';
+  }
+  clientNav('dashboard');
+}
+
+function checkEmailCompany() {
+  const email = document.getElementById('regEmail').value.trim();
+  const feedback = document.getElementById('regEmailFeedback');
+  if (!email) { feedback.textContent = ''; return; }
+  const company = findCompanyByEmail(email);
+  if (company) {
+    feedback.style.color = 'var(--success)';
+    feedback.textContent = '✅ E-mail autorizado · Empresa: ' + (company.fantasia || company.razao);
+  } else {
+    feedback.style.color = 'var(--danger)';
+    feedback.textContent = '❌ E-mail não autorizado. Contate a TOTTEC para liberar acesso.';
+  }
+}
+
+function findCompanyByEmail(email) {
+  const companies = load('companies', []);
+  return companies.find(co => co.authorizedEmails && co.authorizedEmails.some(u => u.email.toLowerCase() === email.toLowerCase()));
+}
+
+function getCompanyOfUser(user) {
+  if (user.companyId) {
+    const companies = load('companies', []);
+    return companies.find(co => co.id === user.companyId) || null;
+  }
+  return findCompanyByEmail(user.email);
+}
+
+function doRegister() {
+  const name  = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const pass  = document.getElementById('regPassword').value;
+  if (!name || !email || !pass) { showError('regError', 'Preencha todos os campos obrigatórios.'); return; }
+  if (pass.length < 6) { showError('regError', 'A senha deve ter ao menos 6 caracteres.'); return; }
+  const company = findCompanyByEmail(email);
+  if (!company) { showError('regError', 'Este e-mail não está autorizado. Contate a TOTTEC para liberar seu acesso.'); return; }
+  const clients = load('clients', []);
+  if (clients.find(c => c.email === email)) { showError('regError', 'Este e-mail já está cadastrado. Use a aba Entrar.'); return; }
+  const newUser = { id: 'c' + Date.now(), name, email, phone, password: pass, companyId: company.id };
+  clients.push(newUser);
+  save('clients', clients);
+  state.currentUser = newUser;
+  state.currentMode = 'client';
+  showPage('appClient');
+  document.getElementById('clientUserName').textContent = newUser.name;
+  document.getElementById('clientAvatar').textContent = newUser.name[0].toUpperCase();
+  const badge = document.getElementById('clientCompanyBadge');
+  badge.textContent = '🏢 ' + (company.fantasia || company.razao);
+  badge.style.display = 'block';
+  clientNav('dashboard');
+  toast('Conta criada com sucesso! Bem-vindo(a), ' + newUser.name + '.', 'success');
+}
+
+function doInternalLogin() {
+  const email = document.getElementById('intEmail').value.trim();
+  const pass  = document.getElementById('intPassword').value;
+  const INTERNAL_USERS = [
+    { id: 'a1', name: 'Administrador', email: 'admin@tottec.com.br', password: 'tottec2024', role: 'Admin' },
+    { id: 'a2', name: 'Carlos Menezes', email: 'carlos@tottec.com.br', password: 'tottec2024', role: 'Técnico' },
+    { id: 'a3', name: 'Ana Rodrigues', email: 'ana@tottec.com.br', password: 'tottec2024', role: 'Técnico' },
+    { id: 'a4', name: 'Pedro Alves', email: 'pedro@tottec.com.br', password: 'tottec2024', role: 'Técnico' },
+  ];
+  const user = INTERNAL_USERS.find(u => u.email === email && u.password === pass);
+  if (!user) { showError('intLoginError', 'Credenciais inválidas.'); return; }
+  hideError('intLoginError');
+  state.currentUser = user;
+  state.currentMode = 'internal';
+  showPage('appInternal');
+  document.getElementById('internalUserName').textContent = user.name + ' · ' + user.role;
+  document.getElementById('internalAvatar').textContent = user.name[0].toUpperCase();
+  internalNav('dashboard');
+}
+
+function doLogout() {
+  state.currentUser = null;
+  state.currentMode = null;
+  state.currentTicket = null;
+  showPage('pageSelector');
+}
+
+function openDbConfig() {
+  // Allows reconnecting from the selector page
+  showPage('pageSetup');
+}
+function disconnectDb() {
+  localStorage.removeItem(SUPABASE_CFG_KEY);
+  DB.configured = false; DB.sb = null;
+  MEM = { companies:[], clients:[], techs:[], tickets:[], notifications:[], smtp:{}, sms:{} };
+  showPage('pageSetup');
+  toast('Desconectado do Supabase.', '');
+}
+
+// ===================== CLIENT DASHBOARD =====================
+function renderClientDashboard() {
+  const tickets = load('tickets', []).filter(t => t.clientId === state.currentUser.id);
+  const stats = [
+    { icon: '📋', value: tickets.length, label: 'Total' },
+    { icon: '🟡', value: tickets.filter(t => t.status === 'open').length, label: 'Abertos' },
+    { icon: '🔵', value: tickets.filter(t => t.status === 'progress').length, label: 'Em Andamento' },
+    { icon: '✅', value: tickets.filter(t => ['resolved','closed'].includes(t.status)).length, label: 'Concluídos' },
+  ];
+  document.getElementById('clientStats').innerHTML = stats.map(s => `
+    <div class="stat-card">
+      <div class="stat-icon">${s.icon}</div>
+      <div><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>
+    </div>`).join('');
+  renderClientTickets();
+}
+
+function renderClientTickets() {
+  const search = (document.getElementById('clientSearch')?.value || '').toLowerCase();
+  const filterStatus = document.getElementById('clientFilterStatus')?.value || '';
+  let tickets = load('tickets', []).filter(t => t.clientId === state.currentUser.id);
+  if (search) tickets = tickets.filter(t => t.title.toLowerCase().includes(search) || t.id.toLowerCase().includes(search));
+  if (filterStatus) tickets = tickets.filter(t => t.status === filterStatus);
+  tickets.sort((a,b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+  const el = document.getElementById('clientTicketList');
+  if (!tickets.length) { el.innerHTML = `<div class="empty-state"><div class="icon">📭</div><h3>Nenhuma solicitação encontrada</h3><p>Clique em "Nova Solicitação" para abrir um atendimento.</p></div>`; return; }
+  el.innerHTML = tickets.map(t => `
+    <div class="ticket-row ${t.status}" onclick="showClientTicket('${t.id}')">
+      <div class="ticket-id">${t.id}</div>
+      <div class="ticket-info">
+        <div class="ticket-title">${t.title}</div>
+        <div class="ticket-meta">
+          <span>${formatDate(t.createdAt)}</span>
+          <span>Atualizado: ${formatDate(t.updatedAt)}</span>
+        </div>
+      </div>
+      <div class="ticket-badges">
+        ${badgeType(t.type)}
+        ${badgeStatus(t.status)}
+        ${badgePriority(t.priority)}
+      </div>
+    </div>`).join('');
+}
+
+function showClientTicket(id) {
+  const tickets = load('tickets', []);
+  const t = tickets.find(t => t.id === id);
+  if (!t) return;
+  state.currentTicket = t;
+  const techs = load('techs', []);
+  const tech = techs.find(tc => tc.id === t.techId);
+  document.getElementById('clientTicketDetailContent').innerHTML = `
+    <div class="ticket-detail-header">
+      <div class="flex justify-between items-center">
+        <div class="ticket-id" style="font-size:14px;margin-bottom:8px">${t.id}</div>
+        <div class="ticket-badges">${badgeType(t.type)} ${badgeStatus(t.status)} ${badgePriority(t.priority)}</div>
+      </div>
+      <h2>${t.title}</h2>
+      <p class="text-sm text-muted mt-2">${t.description}</p>
+      <div class="flex gap-4 mt-3 text-sm" style="flex-wrap:wrap">
+        <span>📅 Aberto em: <strong>${formatDate(t.createdAt)}</strong></span>
+        <span>🔄 Atualizado: <strong>${formatDate(t.updatedAt)}</strong></span>
+        ${tech ? `<span>👤 Técnico: <strong>${tech.name}</strong></span>` : ''}
+      </div>
+    </div>
+    <div class="ticket-detail-grid">
+      <div class="detail-col">
+        <div class="card">
+          <div class="card-title">📌 Linha do Tempo</div>
+          <div class="timeline">${renderTimeline(t.timeline)}</div>
+        </div>
+      </div>
+      <div class="detail-col">
+        <div class="card">
+          <div class="card-title">ℹ️ Detalhes</div>
+          <table style="width:100%;font-size:13px;border-collapse:collapse">
+            <tr><td style="padding:6px 0;color:var(--text-muted);width:40%">Tipo</td><td>${badgeType(t.type)}</td></tr>
+            <tr><td style="padding:6px 0;color:var(--text-muted)">Status</td><td>${badgeStatus(t.status)}</td></tr>
+            <tr><td style="padding:6px 0;color:var(--text-muted)">Prioridade</td><td>${badgePriority(t.priority)}</td></tr>
+            <tr><td style="padding:6px 0;color:var(--text-muted)">Técnico</td><td>${tech ? tech.name : '—'}</td></tr>
+            <tr><td style="padding:6px 0;color:var(--text-muted)">Notificações</td><td>${t.notifPref === 'email' ? '📧 E-mail' : t.notifPref === 'sms' ? '📱 SMS' : '📧📱 Ambos'}</td></tr>
+          </table>
+        </div>
+        ${t.type === 'project' && t.timeEntries?.length ? `
+        <div class="card">
+          <div class="card-title">⏱️ Horas Lançadas</div>
+          <table class="time-table">
+            <thead><tr><th>Data</th><th>Horas</th><th>Atividade</th></tr></thead>
+            <tbody>${t.timeEntries.map(e => `<tr><td>${formatDateShort(e.date)}</td><td>${e.hours}h</td><td>${e.desc}</td></tr>`).join('')}</tbody>
+          </table>
+          <div class="time-total">Total: ${t.timeEntries.reduce((a,e) => a + Number(e.hours), 0).toFixed(1)}h</div>
+        </div>` : ''}
+      </div>
+    </div>`;
+  clientNav('ticket-detail');
+}
+
+// ===================== CLIENT PROFILE =====================
+function renderClientProfile() {
+  const u = state.currentUser;
+  const company = getCompanyOfUser(u);
+  const contratoStatus = company ? (() => {
+    const hoje = new Date(); const fim = company.fim ? new Date(company.fim) : null;
+    if (!fim) return ''; if (fim < hoje) return ' <span class="tag-inativo">Expirado</span>';
+    const days = Math.ceil((fim - hoje) / 86400000);
+    return days < 30 ? ` <span class="badge badge-medium">Vence em ${days}d</span>` : ' <span class="tag-ativo">Vigente</span>';
+  })() : '';
+  document.getElementById('clientProfileCard').innerHTML = `
+    <div class="flex items-center gap-4 mb-4">
+      <div class="avatar" style="width:56px;height:56px;font-size:22px">${u.name[0].toUpperCase()}</div>
+      <div><div class="font-bold" style="font-size:16px">${u.name}</div><div class="text-sm text-muted">${u.email}</div></div>
+    </div>
+    <table style="width:100%;font-size:13px;border-collapse:collapse">
+      <tr><td style="padding:8px 0;color:var(--text-muted);width:40%">Telefone</td><td>${u.phone || '—'}</td></tr>
+      <tr><td style="padding:8px 0;color:var(--text-muted)">E-mail</td><td>${u.email}</td></tr>
+    </table>
+    ${company ? `
+    <div style="border-top:1.5px solid var(--bg);margin-top:16px;padding-top:16px">
+      <div class="font-semibold mb-2">🏢 Empresa</div>
+      <table style="width:100%;font-size:13px;border-collapse:collapse">
+        <tr><td style="padding:6px 0;color:var(--text-muted);width:40%">Razão Social</td><td>${company.razao}</td></tr>
+        ${company.fantasia ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Fantasia</td><td>${company.fantasia}</td></tr>` : ''}
+        <tr><td style="padding:6px 0;color:var(--text-muted)">CNPJ</td><td>${company.cnpj || '—'}</td></tr>
+        ${company.endereco ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Endereço</td><td>${company.endereco}${company.cidade ? ', ' + company.cidade + '/' + company.estado : ''}</td></tr>` : ''}
+      </table>
+    </div>
+    <div style="border-top:1.5px solid var(--bg);margin-top:16px;padding-top:16px">
+      <div class="font-semibold mb-2">📄 Contrato ${contratoStatus}</div>
+      <table style="width:100%;font-size:13px;border-collapse:collapse">
+        ${company.contratoNum ? `<tr><td style="padding:6px 0;color:var(--text-muted);width:40%">Nº Contrato</td><td>${company.contratoNum}</td></tr>` : ''}
+        ${company.contratoTipo ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Tipo</td><td>${tipoContratoLabel(company.contratoTipo)}</td></tr>` : ''}
+        ${company.inicio ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Início</td><td>${formatDateShort(company.inicio)}</td></tr>` : ''}
+        ${company.fim ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Término</td><td>${formatDateShort(company.fim)}</td></tr>` : ''}
+        ${company.horas ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Horas/mês</td><td>${company.horas}h</td></tr>` : ''}
+      </table>
+    </div>` : ''}`;
+}
+
+// ===================== SUBMIT TICKET =====================
+function submitTicket() {
+  const title    = document.getElementById('nt_title').value.trim();
+  const type     = document.getElementById('nt_type').value;
+  const priority = document.getElementById('nt_priority').value;
+  const desc     = document.getElementById('nt_desc').value.trim();
+  const notifPref = document.getElementById('nt_notif').value;
+  if (!title || !type || !desc) { toast('Preencha todos os campos obrigatórios.', 'error'); return; }
+  const tickets = load('tickets', []);
+  const id = 'TKT-' + String(tickets.length + 1).padStart(3, '0');
+  const now = new Date().toISOString();
+  const ticket = {
+    id, clientId: state.currentUser.id,
+    title, description: desc, type, priority, status: 'open',
+    techId: null, createdAt: now, updatedAt: now, notifPref,
+    timeline: [{ at: now, type: 'created', msg: 'Solicitação aberta pelo cliente ' + state.currentUser.name + '.' }],
+    timeEntries: [],
+  };
+  tickets.push(ticket);
+  save('tickets', tickets);
+  ['nt_title','nt_desc'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('nt_type').value = '';
+  toast('Solicitação ' + id + ' aberta com sucesso!', 'success');
+  clientNav('dashboard');
+}
+
+// ===================== INTERNAL DASHBOARD =====================
+function renderInternalDashboard() {
+  const tickets = load('tickets', []);
+  const techs = load('techs', []);
+  const stats = [
+    { icon: '📋', value: tickets.length, label: 'Total de Solicitações' },
+    { icon: '🟡', value: tickets.filter(t => t.status === 'open').length, label: 'Aguardando' },
+    { icon: '🔵', value: tickets.filter(t => t.status === 'progress').length, label: 'Em Andamento' },
+    { icon: '✅', value: tickets.filter(t => t.status === 'resolved').length, label: 'Resolvidos' },
+    { icon: '📁', value: tickets.filter(t => t.type === 'project').length, label: 'Projetos' },
+    { icon: '⏱️', value: tickets.reduce((a,t) => a + t.timeEntries.reduce((s,e) => s + Number(e.hours), 0), 0).toFixed(1) + 'h', label: 'Horas Lançadas' },
+  ];
+  document.getElementById('internalStats').innerHTML = stats.map(s => `
+    <div class="stat-card">
+      <div class="stat-icon">${s.icon}</div>
+      <div><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div>
+    </div>`).join('');
+
+  const recent = [...tickets].sort((a,b) => new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,5);
+  document.getElementById('recentTickets').innerHTML = recent.map(t => `
+    <div class="ticket-row ${t.status}" style="margin-bottom:8px" onclick="openInternalTicket('${t.id}')">
+      <div class="ticket-id">${t.id}</div>
+      <div class="ticket-info"><div class="ticket-title truncate" style="max-width:180px">${t.title}</div></div>
+      <div>${badgeStatus(t.status)}</div>
+    </div>`).join('') || '<div class="text-sm text-muted">Nenhuma solicitação.</div>';
+
+  // Hours by tech
+  const hoursMap = {};
+  tickets.forEach(t => t.timeEntries.forEach(e => {
+    const tech = techs.find(tc => tc.id === e.techId);
+    const name = tech ? tech.name : 'Desconhecido';
+    hoursMap[name] = (hoursMap[name] || 0) + Number(e.hours);
+  }));
+  const hEntries = Object.entries(hoursMap).sort((a,b) => b[1]-a[1]);
+  const maxH = hEntries.length ? Math.max(...hEntries.map(e=>e[1])) : 1;
+  document.getElementById('hoursByTech').innerHTML = hEntries.length ? hEntries.map(([name, h]) => `
+    <div style="margin-bottom:10px">
+      <div class="flex justify-between text-sm mb-1"><span>${name}</span><span class="font-semibold">${h.toFixed(1)}h</span></div>
+      <div style="background:var(--bg);border-radius:4px;height:8px">
+        <div style="background:var(--primary-light);border-radius:4px;height:8px;width:${(h/maxH*100).toFixed(0)}%"></div>
+      </div>
+    </div>`).join('') : '<div class="text-sm text-muted">Nenhuma hora lançada.</div>';
+}
+
+// ===================== INTERNAL TICKETS =====================
+function populateTechFilter() {
+  const techs = load('techs', []);
+  const sel = document.getElementById('intFilterTech');
+  sel.innerHTML = '<option value="">Todos os técnicos</option>' +
+    techs.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+  // Populate company filter
+  const companies = load('companies', []);
+  const selCo = document.getElementById('intFilterCompany');
+  if (selCo) {
+    selCo.innerHTML = '<option value="">Todas as empresas</option>' +
+      companies.map(co => `<option value="${co.id}">${co.fantasia || co.razao}</option>`).join('');
+  }
+}
+
+function renderInternalTickets() {
+  const search   = (document.getElementById('intSearch')?.value || '').toLowerCase();
+  const fStatus  = document.getElementById('intFilterStatus')?.value || '';
+  const fType    = document.getElementById('intFilterType')?.value || '';
+  const fTech    = document.getElementById('intFilterTech')?.value || '';
+  const fCompany = document.getElementById('intFilterCompany')?.value || '';
+  const clients  = load('clients', []);
+  const companies = load('companies', []);
+  let tickets = load('tickets', []);
+  if (search)   tickets = tickets.filter(t => t.title.toLowerCase().includes(search) || t.id.toLowerCase().includes(search));
+  if (fStatus)  tickets = tickets.filter(t => t.status === fStatus);
+  if (fType)    tickets = tickets.filter(t => t.type === fType);
+  if (fTech)    tickets = tickets.filter(t => t.techId === fTech);
+  if (fCompany) tickets = tickets.filter(t => {
+    const cl = clients.find(c => c.id === t.clientId);
+    if (!cl) return false;
+    const co = getCompanyOfUser(cl);
+    return co && co.id === fCompany;
+  });
+  tickets.sort((a,b) => new Date(b.updatedAt)-new Date(a.updatedAt));
+  const techs = load('techs', []);
+  const el = document.getElementById('internalTicketList');
+  if (!tickets.length) { el.innerHTML = `<div class="empty-state"><div class="icon">📭</div><h3>Nenhuma solicitação</h3><p>Nenhum resultado para os filtros aplicados.</p></div>`; return; }
+  el.innerHTML = tickets.map(t => {
+    const client = clients.find(c => c.id === t.clientId);
+    const tech   = techs.find(tc => tc.id === t.techId);
+    const co     = client ? getCompanyOfUser(client) : null;
+    return `<div class="ticket-row ${t.status}" onclick="openInternalTicket('${t.id}')">
+      <div class="ticket-id">${t.id}</div>
+      <div class="ticket-info">
+        <div class="ticket-title">${t.title}</div>
+        <div class="ticket-meta">
+          <span>🏢 ${co ? (co.fantasia || co.razao) : (client ? client.name : '—')}</span>
+          <span>👤 ${tech ? tech.name : '<em>Não atribuído</em>'}</span>
+          <span>📅 ${formatDate(t.createdAt)}</span>
+        </div>
+      </div>
+      <div class="ticket-badges">
+        ${badgeType(t.type)}
+        ${badgeStatus(t.status)}
+        ${badgePriority(t.priority)}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openInternalTicket(id) {
+  const tickets = load('tickets', []);
+  const t = tickets.find(t => t.id === id);
+  if (!t) return;
+  state.currentTicket = t;
+  renderInternalTicketDetail(t);
+  internalNav('ticket-detail');
+}
+
+function renderInternalTicketDetail(t) {
+  const clients = load('clients', []);
+  const techs   = load('techs', []);
+  const client  = clients.find(c => c.id === t.clientId);
+  const tech    = techs.find(tc => tc.id === t.techId);
+  const totalH  = t.timeEntries.reduce((a,e) => a + Number(e.hours), 0);
+
+  document.getElementById('internalTicketDetailContent').innerHTML = `
+    <!-- HEADER -->
+    <div class="ticket-detail-header">
+      <div class="flex justify-between items-center flex-wrap gap-3">
+        <div>
+          <div class="ticket-id" style="font-size:14px;margin-bottom:6px">${t.id}</div>
+          <h2>${t.title}</h2>
+          <p class="text-sm text-muted mt-2">${t.description}</p>
+          <div class="flex gap-4 mt-3 text-sm" style="flex-wrap:wrap">
+            <span>📅 Aberto: <strong>${formatDate(t.createdAt)}</strong></span>
+            <span>🔄 Atualizado: <strong>${formatDate(t.updatedAt)}</strong></span>
+            ${client ? (() => { const co2 = getCompanyOfUser(client); return `<span>🏢 Cliente: <strong>${client.name}</strong>${co2 ? ' · ' + (co2.fantasia||co2.razao) : ''}</span>`; })() : ''}
+          </div>
+        </div>
+        <div class="ticket-badges">
+          ${badgeType(t.type)} ${badgeStatus(t.status)} ${badgePriority(t.priority)}
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIONS CARD -->
+    <div class="card mb-4">
+      <div class="card-title">⚙️ Gerenciar Solicitação</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Classificação / Tipo</label>
+          <select class="form-control" id="edit_type" onchange="updateTicketField('${t.id}','type',this.value)">
+            <option value="support" ${t.type==='support'?'selected':''}>Suporte</option>
+            <option value="project" ${t.type==='project'?'selected':''}>Novo Projeto</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select class="form-control" id="edit_status" onchange="updateTicketField('${t.id}','status',this.value)">
+            <option value="open"     ${t.status==='open'?'selected':''}>Aberto</option>
+            <option value="progress" ${t.status==='progress'?'selected':''}>Em Andamento</option>
+            <option value="resolved" ${t.status==='resolved'?'selected':''}>Resolvido</option>
+            <option value="closed"   ${t.status==='closed'?'selected':''}>Encerrado</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Técnico Responsável</label>
+          <select class="form-control" id="edit_tech" onchange="updateTicketField('${t.id}','techId',this.value)">
+            <option value="">— Não atribuído —</option>
+            ${techs.map(tc => `<option value="${tc.id}" ${t.techId===tc.id?'selected':''}>${tc.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Prioridade</label>
+          <select class="form-control" id="edit_priority" onchange="updateTicketField('${t.id}','priority',this.value)">
+            <option value="low"    ${t.priority==='low'?'selected':''}>Baixa</option>
+            <option value="medium" ${t.priority==='medium'?'selected':''}>Média</option>
+            <option value="high"   ${t.priority==='high'?'selected':''}>Alta</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Adicionar nota interna</label>
+        <div class="flex gap-3">
+          <input class="form-control" id="noteText_${t.id}" placeholder="Registro interno de atividade...">
+          <button class="btn btn-primary" onclick="addNote('${t.id}')">+ Nota</button>
+        </div>
+      </div>
+      <div class="flex gap-3 flex-wrap">
+        <button class="btn btn-accent" onclick="showNotifModal('${t.id}')">📨 Notificar Cliente</button>
+        ${t.type === 'project' ? `<button class="btn btn-success" onclick="showTimeModal('${t.id}')">⏱️ Lançar Horas</button>` : ''}
+      </div>
+    </div>
+
+    <!-- GRID -->
+    <div class="ticket-detail-grid">
+      <div class="detail-col">
+        <!-- TIMELINE -->
+        <div class="card">
+          <div class="card-title">📌 Linha do Tempo</div>
+          <div class="timeline" id="timeline_${t.id}">${renderTimeline(t.timeline)}</div>
+        </div>
+      </div>
+      <div class="detail-col">
+        <!-- CLIENT INFO -->
+        ${client ? (() => {
+          const co = getCompanyOfUser(client);
+          const hoje = new Date();
+          const fimDate = co && co.fim ? new Date(co.fim) : null;
+          const contratoOk = fimDate && fimDate >= hoje;
+          const days = fimDate ? Math.ceil((fimDate - hoje) / 86400000) : null;
+          return `<div class="card">
+          <div class="card-title">👤 Usuário Solicitante</div>
+          <table style="width:100%;font-size:13px;border-collapse:collapse">
+            <tr><td style="padding:6px 0;color:var(--text-muted);width:40%">Nome</td><td>${client.name}</td></tr>
+            <tr><td style="padding:6px 0;color:var(--text-muted)">E-mail</td><td>${client.email}</td></tr>
+            <tr><td style="padding:6px 0;color:var(--text-muted)">Telefone</td><td>${client.phone || '—'}</td></tr>
+            <tr><td style="padding:6px 0;color:var(--text-muted)">Notificação</td><td>${t.notifPref === 'email' ? '📧 E-mail' : t.notifPref === 'sms' ? '📱 SMS' : '📧📱 Ambos'}</td></tr>
+          </table>
+          ${co ? `<div style="border-top:1.5px solid var(--bg);margin-top:12px;padding-top:12px">
+            <div class="font-semibold mb-2" style="font-size:13px">🏢 ${co.fantasia || co.razao}
+              ${contratoOk ? `<span class="tag-ativo" style="margin-left:6px">Contrato ativo</span>` : fimDate ? `<span class="tag-inativo" style="margin-left:6px">Contrato expirado</span>` : ''}
+              ${contratoOk && days !== null && days < 30 ? `<span class="badge badge-medium" style="margin-left:4px">Vence em ${days}d</span>` : ''}
+            </div>
+            <table style="width:100%;font-size:12px;border-collapse:collapse">
+              <tr><td style="padding:4px 0;color:var(--text-muted);width:40%">CNPJ</td><td>${co.cnpj || '—'}</td></tr>
+              ${co.endereco ? `<tr><td style="padding:4px 0;color:var(--text-muted)">Endereço</td><td>${co.endereco}${co.cidade ? ', ' + co.cidade + '/' + co.estado : ''}</td></tr>` : ''}
+              ${co.contato ? `<tr><td style="padding:4px 0;color:var(--text-muted)">Contato</td><td>${co.contato} ${co.cargo ? '· ' + co.cargo : ''}</td></tr>` : ''}
+              ${co.fone ? `<tr><td style="padding:4px 0;color:var(--text-muted)">Telefone</td><td>${co.fone}</td></tr>` : ''}
+              ${co.contratoNum ? `<tr><td style="padding:4px 0;color:var(--text-muted)">Contrato</td><td>${co.contratoNum} · ${tipoContratoLabel(co.contratoTipo)}</td></tr>` : ''}
+              ${co.horas ? `<tr><td style="padding:4px 0;color:var(--text-muted)">Horas/mês</td><td>${co.horas}h contratadas</td></tr>` : ''}
+              ${co.inicio ? `<tr><td style="padding:4px 0;color:var(--text-muted)">Vigência</td><td>${formatDateShort(co.inicio)} → ${co.fim ? formatDateShort(co.fim) : 'indeterminado'}</td></tr>` : ''}
+            </table>
+          </div>` : ''}
+        </div>`;
+        })() : ''}
+
+        <!-- TIME ENTRIES -->
+        ${t.type === 'project' ? `
+        <div class="card">
+          <div class="card-title">⏱️ Horas Lançadas <span style="color:var(--text-muted);font-weight:400;font-size:13px">— Total: ${totalH.toFixed(1)}h</span></div>
+          ${t.timeEntries.length ? `
+          <table class="time-table">
+            <thead><tr><th>Data</th><th>Técnico</th><th>Horas</th><th>Atividade</th></tr></thead>
+            <tbody>${t.timeEntries.map(e => {
+              const et = techs.find(tc => tc.id === e.techId);
+              return `<tr>
+                <td>${formatDateShort(e.date)}</td>
+                <td>${et ? et.name : '—'}</td>
+                <td>${e.hours}h</td>
+                <td>${e.desc}</td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table>
+          <div class="time-total">Total: ${totalH.toFixed(1)}h</div>
+          ` : '<div class="text-sm text-muted">Nenhuma hora lançada.</div>'}
+          <button class="btn btn-success btn-sm mt-3" onclick="showTimeModal('${t.id}')">+ Lançar Horas</button>
+        </div>` : ''}
+
+        <!-- NOTIFICATIONS LOG -->
+        <div class="card">
+          <div class="card-title">📨 Notificações Enviadas</div>
+          ${buildNotifLog(t.id)}
+        </div>
+      </div>
+    </div>`;
+}
+
+function buildNotifLog(ticketId) {
+  const notifs = load('notifications', []).filter(n => n.ticketId === ticketId);
+  if (!notifs.length) return '<div class="text-sm text-muted">Nenhuma notificação enviada.</div>';
+  return notifs.map(n => `
+    <div style="border-bottom:1px solid var(--bg);padding:8px 0;font-size:12px">
+      <div><strong>${n.channel === 'email' ? '📧' : n.channel === 'sms' ? '📱' : '📧📱'} ${n.subject}</strong></div>
+      <div class="text-muted mt-1">${formatDate(n.sentAt)} · ${n.sentTo}</div>
+    </div>`).join('');
+}
+
+// ===================== TICKET FIELD UPDATE =====================
+function updateTicketField(id, field, value) {
+  const tickets = load('tickets', []);
+  const idx = tickets.findIndex(t => t.id === id);
+  if (idx < 0) return;
+  const prev = tickets[idx][field];
+  tickets[idx][field] = value;
+  tickets[idx].updatedAt = new Date().toISOString();
+
+  let logMsg = '';
+  if (field === 'status') {
+    const statusMap = { open:'Aberto', progress:'Em andamento', resolved:'Resolvido', closed:'Encerrado' };
+    logMsg = `Status alterado de ${statusMap[prev]||prev} para ${statusMap[value]||value}.`;
+  } else if (field === 'type') {
+    logMsg = `Tipo alterado para ${value === 'project' ? 'Novo Projeto' : 'Suporte'}.`;
+  } else if (field === 'techId') {
+    const techs = load('techs', []);
+    const tech = techs.find(tc => tc.id === value);
+    logMsg = tech ? `Técnico responsável atribuído: ${tech.name}.` : 'Técnico removido.';
+  } else if (field === 'priority') {
+    const priMap = { low:'Baixa', medium:'Média', high:'Alta' };
+    logMsg = `Prioridade alterada para ${priMap[value]||value}.`;
+  }
+  if (logMsg) {
+    tickets[idx].timeline.push({ at: new Date().toISOString(), type: field === 'status' ? 'status' : 'note', msg: logMsg, author: state.currentUser?.name });
+  }
+  save('tickets', tickets);
+  state.currentTicket = tickets[idx];
+  const tlEl = document.getElementById('timeline_' + id);
+  if (tlEl) tlEl.innerHTML = renderTimeline(tickets[idx].timeline);
+  toast(logMsg || 'Atualizado.', 'success');
+}
+
+// ===================== ADD NOTE =====================
+function addNote(ticketId) {
+  const input = document.getElementById('noteText_' + ticketId);
+  const text = input?.value.trim();
+  if (!text) return;
+  const tickets = load('tickets', []);
+  const idx = tickets.findIndex(t => t.id === ticketId);
+  if (idx < 0) return;
+  tickets[idx].timeline.push({ at: new Date().toISOString(), type: 'note', msg: text, author: state.currentUser?.name });
+  tickets[idx].updatedAt = new Date().toISOString();
+  save('tickets', tickets);
+  const tlEl = document.getElementById('timeline_' + ticketId);
+  if (tlEl) tlEl.innerHTML = renderTimeline(tickets[idx].timeline);
+  input.value = '';
+  toast('Nota adicionada.', 'success');
+}
+
+// ===================== TIME ENTRIES =====================
+function showTimeModal(ticketId) {
+  document.getElementById('timeTicketId').value = ticketId;
+  document.getElementById('time_date').value = new Date().toISOString().substring(0,10);
+  document.getElementById('time_hours').value = '';
+  document.getElementById('time_desc').value = '';
+  openModal('modalAddTime');
+}
+
+function saveTimeEntry() {
+  const ticketId = document.getElementById('timeTicketId').value;
+  const date  = document.getElementById('time_date').value;
+  const hours = parseFloat(document.getElementById('time_hours').value);
+  const desc  = document.getElementById('time_desc').value.trim();
+  if (!date || isNaN(hours) || hours <= 0 || !desc) { toast('Preencha todos os campos.', 'error'); return; }
+  const tickets = load('tickets', []);
+  const idx = tickets.findIndex(t => t.id === ticketId);
+  if (idx < 0) return;
+  const entry = { id: 'te' + Date.now(), techId: state.currentUser?.id || 'a1', date, hours, desc, loggedAt: new Date().toISOString() };
+  tickets[idx].timeEntries.push(entry);
+  tickets[idx].timeline.push({ at: new Date().toISOString(), type: 'note', msg: `${hours}h lançadas: ${desc}`, author: state.currentUser?.name });
+  tickets[idx].updatedAt = new Date().toISOString();
+  save('tickets', tickets);
+  closeModal('modalAddTime');
+  toast(hours + 'h lançadas com sucesso!', 'success');
+  openInternalTicket(ticketId);
+}
+
+// ===================== NOTIFICATIONS =====================
+function showNotifModal(ticketId) {
+  document.getElementById('notifTicketId').value = ticketId;
+  updateNotifTemplate();
+  openModal('modalNotif');
+}
+
+function updateNotifTemplate() {
+  const type = document.getElementById('notif_type').value;
+  const ticketId = document.getElementById('notifTicketId')?.value;
+  const tickets = load('tickets', []);
+  const t = tickets.find(tk => tk.id === ticketId) || state.currentTicket;
+  const tname = t ? t.title : 'sua solicitação';
+  const tid   = t ? t.id : '';
+  const statusPT = { open:'Aberto', progress:'Em andamento', resolved:'Resolvido', closed:'Encerrado' };
+  const templates = {
+    update:   { subj: `[${tid}] Atualização na sua solicitação`, msg: `Prezado(a) cliente,\n\nGostaríamos de informar que houve uma atualização na sua solicitação:\n\n📋 Solicitação: ${tid} – ${tname}\n📊 Status atual: ${statusPT[t?.status]||''}\n\nCaso tenha dúvidas, entre em contato pelo portal ou pelo e-mail atendimento@tottec.com.br.\n\nAtenciosamente,\nEquipe TOTTEC` },
+    start:    { subj: `[${tid}] Início do atendimento`, msg: `Prezado(a) cliente,\n\nInformamos que o atendimento da sua solicitação foi iniciado:\n\n📋 Solicitação: ${tid} – ${tname}\n\nNossa equipe está trabalhando para resolver sua demanda com agilidade.\n\nAtenciosamente,\nEquipe TOTTEC` },
+    resolved: { subj: `[${tid}] Solicitação resolvida`, msg: `Prezado(a) cliente,\n\nTemos o prazer de informar que sua solicitação foi resolvida:\n\n📋 Solicitação: ${tid} – ${tname}\n\nAgradecemos pela confiança depositada na TOTTEC. Caso precise de mais assistência, estamos à disposição.\n\nAtenciosamente,\nEquipe TOTTEC` },
+    info:     { subj: `[${tid}] Informação sobre sua solicitação`, msg: `Prezado(a) cliente,\n\nGostaríamos de compartilhar uma informação sobre sua solicitação ${tid}:\n\n[Insira a informação aqui]\n\nAtenciosamente,\nEquipe TOTTEC` },
+    custom:   { subj: `[${tid}] Mensagem da TOTTEC`, msg: '' },
+  };
+  const tpl = templates[type] || templates.info;
+  document.getElementById('notif_subject').value = tpl.subj;
+  document.getElementById('notif_message').value = tpl.msg;
+  updateNotifPreview();
+}
+
+function updateNotifPreview() {
+  const ticketId = document.getElementById('notifTicketId')?.value;
+  const tickets = load('tickets', []);
+  const t = tickets.find(tk => tk.id === ticketId) || {};
+  const clients = load('clients', []);
+  const client = clients.find(c => c.id === t.clientId);
+  const subj = document.getElementById('notif_subject').value;
+  const msg  = document.getElementById('notif_message').value;
+  const ch   = document.getElementById('notif_channel').value;
+  document.getElementById('notifPreview').innerHTML = `
+    <div class="email-header">
+      <div class="email-field"><strong>De:</strong> TOTTEC Atendimento &lt;atendimento@tottec.com.br&gt;</div>
+      <div class="email-field"><strong>Para:</strong> ${client ? client.name + ' &lt;' + client.email + '&gt;' : '—'}</div>
+      ${ch !== 'email' ? `<div class="email-field"><strong>SMS/WhatsApp:</strong> ${client ? client.phone || '—' : '—'}</div>` : ''}
+      <div class="email-field"><strong>Assunto:</strong> ${subj}</div>
+    </div>
+    <pre style="white-space:pre-wrap;font-family:inherit;font-size:13px">${msg}</pre>`;
+}
+
+document.addEventListener('input', e => {
+  if (['notif_subject','notif_message','notif_channel','notif_type'].includes(e.target.id)) updateNotifPreview();
+});
+document.addEventListener('change', e => {
+  if (['notif_channel','notif_type'].includes(e.target.id)) updateNotifPreview();
+});
+
+function sendNotification() {
+  const ticketId = document.getElementById('notifTicketId').value;
+  const channel  = document.getElementById('notif_channel').value;
+  const subject  = document.getElementById('notif_subject').value.trim();
+  const message  = document.getElementById('notif_message').value.trim();
+  if (!subject || !message) { toast('Preencha assunto e mensagem.', 'error'); return; }
+
+  const tickets = load('tickets', []);
+  const idx = tickets.findIndex(t => t.id === ticketId);
+  if (idx < 0) return;
+  const clients = load('clients', []);
+  const client  = clients.find(c => c.id === tickets[idx].clientId);
+
+  const chLabel = channel === 'email' ? '📧 E-mail' : channel === 'sms' ? '📱 SMS/WhatsApp' : '📧📱 E-mail + SMS';
+  tickets[idx].timeline.push({
+    at: new Date().toISOString(), type: 'notif',
+    msg: `Notificação enviada via ${chLabel}: "${subject}"`, author: state.currentUser?.name
+  });
+  tickets[idx].updatedAt = new Date().toISOString();
+  save('tickets', tickets);
+
+  const notifs = load('notifications', []);
+  notifs.push({ id: 'n' + Date.now(), ticketId, channel, subject, message, sentTo: client ? client.email : '—', sentAt: new Date().toISOString() });
+  save('notifications', notifs);
+
+  closeModal('modalNotif');
+  toast('Notificação enviada com sucesso!', 'success');
+  openInternalTicket(ticketId);
+}
+
+// ===================== HOURS REPORT =====================
+function renderHoursReport() {
+  const tickets = load('tickets', []).filter(t => t.type === 'project');
+  const techs = load('techs', []);
+  const clients = load('clients', []);
+  if (!tickets.length) {
+    document.getElementById('hoursReport').innerHTML = '<div class="empty-state"><div class="icon">⏱️</div><h3>Nenhum projeto</h3><p>Não há projetos com horas lançadas.</p></div>';
+    return;
+  }
+  document.getElementById('hoursReport').innerHTML = tickets.map(t => {
+    const client = clients.find(c => c.id === t.clientId);
+    const total = t.timeEntries.reduce((a,e) => a + Number(e.hours), 0);
+    return `
+      <div class="card mb-4">
+        <div class="flex justify-between items-center mb-3">
+          <div>
+            <div class="ticket-id">${t.id}</div>
+            <div class="font-semibold" style="font-size:15px">${t.title}</div>
+            <div class="text-sm text-muted">${client ? (() => { const co2 = getCompanyOfUser(client); return client.name + (co2 ? ' · ' + (co2.fantasia||co2.razao) : ''); })() : ''}</div>
+          </div>
+          <div>${badgeStatus(t.status)}</div>
+        </div>
+        ${t.timeEntries.length ? `
+        <table class="time-table">
+          <thead><tr><th>Data</th><th>Técnico</th><th>Horas</th><th>Atividade</th></tr></thead>
+          <tbody>${t.timeEntries.map(e => {
+            const et = techs.find(tc => tc.id === e.techId);
+            return `<tr><td>${formatDateShort(e.date)}</td><td>${et?et.name:'—'}</td><td>${e.hours}h</td><td>${e.desc}</td></tr>`;
+          }).join('')}</tbody>
+        </table>
+        <div class="time-total">Total do Projeto: ${total.toFixed(1)}h</div>` : '<div class="text-sm text-muted">Nenhuma hora lançada neste projeto.</div>'}
+      </div>`;
+  }).join('');
+}
+
+// ===================== TECHS =====================
+function renderTechs() {
+  const techs = load('techs', []);
+  const tickets = load('tickets', []);
+  document.getElementById('techList').innerHTML = techs.map(t => {
+    const myTickets = tickets.filter(tk => tk.techId === t.id);
+    const totalH = myTickets.reduce((a,tk) => a + tk.timeEntries.reduce((s,e) => s + Number(e.hours), 0), 0);
+    return `
+      <div class="card mb-3 flex justify-between items-center" style="flex-wrap:wrap;gap:12px">
+        <div class="flex items-center gap-3">
+          <div class="avatar">${t.name[0].toUpperCase()}</div>
+          <div>
+            <div class="font-semibold">${t.name}</div>
+            <div class="text-sm text-muted">${t.email}</div>
+            <div class="text-xs text-muted mt-1">${t.spec}</div>
+          </div>
+        </div>
+        <div class="flex gap-4 text-sm">
+          <div><div class="font-bold" style="font-size:18px">${myTickets.length}</div><div class="text-muted">Solicitações</div></div>
+          <div><div class="font-bold" style="font-size:18px">${myTickets.filter(tk => tk.status === 'progress').length}</div><div class="text-muted">Em Andamento</div></div>
+          <div><div class="font-bold" style="font-size:18px">${totalH.toFixed(1)}h</div><div class="text-muted">Horas</div></div>
+        </div>
+      </div>`;
+  }).join('') || '<div class="empty-state"><div class="icon">👥</div><h3>Nenhum técnico</h3></div>';
+}
+
+function showAddTechModal() { openModal('modalAddTech'); }
+function saveTech() {
+  const name = document.getElementById('tech_name').value.trim();
+  const email = document.getElementById('tech_email').value.trim();
+  const spec = document.getElementById('tech_spec').value.trim();
+  if (!name || !email) { toast('Nome e e-mail são obrigatórios.', 'error'); return; }
+  const techs = load('techs', []);
+  techs.push({ id: 'tech' + Date.now(), name, email, spec });
+  save('techs', techs);
+  closeModal('modalAddTech');
+  toast('Técnico adicionado!', 'success');
+  renderTechs();
+}
+
+// ===================== CLIENTS =====================
+function renderClients() {
+  const clients = load('clients', []);
+  const tickets = load('tickets', []);
+  document.getElementById('clientsList').innerHTML = clients.map(c => {
+    const myT = tickets.filter(t => t.clientId === c.id);
+    const co = getCompanyOfUser(c);
+    return `
+      <div class="card mb-3 flex justify-between items-center" style="flex-wrap:wrap;gap:12px">
+        <div class="flex items-center gap-3">
+          <div class="avatar">${c.name[0].toUpperCase()}</div>
+          <div>
+            <div class="font-semibold">${c.name}</div>
+            <div class="text-sm text-muted">${c.email}</div>
+            ${co ? `<div class="text-xs text-muted mt-1">🏢 ${co.fantasia || co.razao}</div>` : ''}
+          </div>
+        </div>
+        <div class="flex gap-4 text-sm">
+          <div><div class="font-bold" style="font-size:18px">${myT.length}</div><div class="text-muted">Solicitações</div></div>
+          <div><div class="font-bold" style="font-size:18px">${myT.filter(t => ['open','progress'].includes(t.status)).length}</div><div class="text-muted">Abertas</div></div>
+        </div>
+      </div>`;
+  }).join('') || '<div class="empty-state"><div class="icon">🏢</div><h3>Nenhum cliente</h3></div>';
+}
+
+// ===================== SMTP =====================
+function loadSMTPForm() {
+  const cfg = load('smtp', {});
+  ['host','port','user','pass','name','enc'].forEach(k => {
+    const el = document.getElementById('smtp_' + k);
+    if (el && cfg[k]) el.value = cfg[k];
+  });
+  const sms = load('sms', {});
+  ['provider','from','sid','token'].forEach(k => {
+    const el = document.getElementById('sms_' + k);
+    if (el && sms[k]) el.value = sms[k];
+  });
+}
+function saveSMTP() {
+  save('smtp', {
+    host: document.getElementById('smtp_host').value,
+    port: document.getElementById('smtp_port').value,
+    user: document.getElementById('smtp_user').value,
+    pass: document.getElementById('smtp_pass').value,
+    name: document.getElementById('smtp_name').value,
+    enc:  document.getElementById('smtp_enc').value,
+  });
+  toast('Configuração SMTP salva!', 'success');
+}
+function testSMTP() { toast('Teste de conexão SMTP simulado — integre com backend para envio real.', 'success'); }
+function saveSMS() {
+  save('sms', {
+    provider: document.getElementById('sms_provider').value,
+    from:  document.getElementById('sms_from').value,
+    sid:   document.getElementById('sms_sid').value,
+    token: document.getElementById('sms_token').value,
+  });
+  toast('Configuração SMS salva!', 'success');
+}
+
+// ===================== ADMIN — COMPANIES =====================
+function renderCompanies() {
+  const search = (document.getElementById('companySearch')?.value || '').toLowerCase();
+  const fStatus = document.getElementById('companyFilterStatus')?.value || '';
+  let companies = load('companies', []);
+  if (search)  companies = companies.filter(co => (co.razao + co.cnpj + (co.fantasia||'')).toLowerCase().includes(search));
+  if (fStatus) companies = companies.filter(co => co.status === fStatus);
+  const clients  = load('clients', []);
+  const tickets  = load('tickets', []);
+  const el = document.getElementById('companyList');
+  if (!companies.length) { el.innerHTML = `<div class="empty-state"><div class="icon">🏢</div><h3>Nenhuma empresa cadastrada</h3><p>Clique em "Nova Empresa" para começar.</p></div>`; return; }
+  el.innerHTML = companies.map(co => {
+    const users = clients.filter(c => getCompanyOfUser(c)?.id === co.id);
+    const myTickets = tickets.filter(t => users.some(u => u.id === t.clientId));
+    const open = myTickets.filter(t => ['open','progress'].includes(t.status)).length;
+    const hoje = new Date(); const fim = co.fim ? new Date(co.fim) : null;
+    const venceEm = fim ? Math.ceil((fim - hoje) / 86400000) : null;
+    const contratoTag = co.status === 'ativo'
+      ? (venceEm !== null && venceEm < 30 ? `<span class="badge badge-medium">⚠️ Vence em ${venceEm}d</span>` : `<span class="tag-ativo">Ativo</span>`)
+      : `<span class="tag-inativo">${co.status || 'Inativo'}</span>`;
+    return `
+    <div class="company-card ${co.status !== 'ativo' ? 'inactive' : ''}" onclick="openCompanyDetail('${co.id}')">
+      <div class="company-header">
+        <div>
+          <div class="company-name">${co.fantasia || co.razao}</div>
+          <div class="company-cnpj">${co.razao}${co.cnpj ? ' · CNPJ: ' + co.cnpj : ''}</div>
+        </div>
+        <div class="flex gap-2 items-center">
+          ${contratoTag}
+          <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();showCompanyModal('${co.id}')">✏️ Editar</button>
+        </div>
+      </div>
+      <div class="company-meta">
+        ${co.cidade ? `<span>📍 ${co.cidade}/${co.estado}</span>` : ''}
+        ${co.contato ? `<span>👤 ${co.contato}</span>` : ''}
+        ${co.fone ? `<span>📞 ${co.fone}</span>` : ''}
+        ${co.contratoTipo ? `<span>📄 ${tipoContratoLabel(co.contratoTipo)}</span>` : ''}
+        ${co.inicio ? `<span>📅 ${formatDateShort(co.inicio)} → ${co.fim ? formatDateShort(co.fim) : '?'}</span>` : ''}
+        <span>👥 ${users.length} usuário(s) · ${open} chamado(s) aberto(s)</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openCompanyDetail(id) {
+  const companies = load('companies', []);
+  const co = companies.find(c => c.id === id);
+  if (!co) return;
+  const clients = load('clients', []);
+  const tickets = load('tickets', []);
+  const users = clients.filter(c => getCompanyOfUser(c)?.id === id);
+  const myTickets = tickets.filter(t => users.some(u => u.id === t.clientId));
+  const hoje = new Date(); const fim = co.fim ? new Date(co.fim) : null;
+  const venceEm = fim ? Math.ceil((fim - hoje) / 86400000) : null;
+
+  document.getElementById('adminCompanyDetailContent').innerHTML = `
+    <div class="ticket-detail-header mb-4">
+      <div class="flex justify-between items-center flex-wrap gap-3">
+        <div>
+          <h2>${co.fantasia || co.razao}</h2>
+          ${co.fantasia ? `<div class="text-sm text-muted mt-1">${co.razao}</div>` : ''}
+          <div class="text-sm text-muted mt-1">${co.cnpj ? 'CNPJ: ' + co.cnpj : ''}</div>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn btn-primary" onclick="showCompanyModal('${id}')">✏️ Editar</button>
+        </div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;flex-wrap:wrap">
+      <div>
+        <div class="card mb-4">
+          <div class="card-title">📋 Dados Cadastrais</div>
+          <table style="width:100%;font-size:13px;border-collapse:collapse">
+            ${co.endereco ? `<tr><td style="padding:6px 0;color:var(--text-muted);width:40%">Endereço</td><td>${co.endereco}</td></tr>` : ''}
+            ${co.cidade ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Cidade/UF</td><td>${co.cidade}/${co.estado} ${co.cep ? '· CEP: ' + co.cep : ''}</td></tr>` : ''}
+            ${co.site ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Site</td><td>${co.site}</td></tr>` : ''}
+            <tr><td style="padding:6px 0;color:var(--text-muted)">Contato</td><td>${co.contato || '—'}${co.cargo ? ' · ' + co.cargo : ''}</td></tr>
+            <tr><td style="padding:6px 0;color:var(--text-muted)">E-mail</td><td>${co.email || '—'}</td></tr>
+            <tr><td style="padding:6px 0;color:var(--text-muted)">Telefone</td><td>${co.fone || '—'}</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">📄 Contrato
+            ${co.status === 'ativo' ? '<span class="tag-ativo" style="margin-left:6px">Ativo</span>' : `<span class="tag-inativo" style="margin-left:6px">${co.status}</span>`}
+            ${venceEm !== null && venceEm < 30 && venceEm >= 0 ? `<span class="badge badge-medium" style="margin-left:4px">Vence em ${venceEm}d</span>` : ''}
+            ${venceEm !== null && venceEm < 0 ? `<span class="badge badge-high" style="margin-left:4px">Expirado há ${Math.abs(venceEm)}d</span>` : ''}
+          </div>
+          <table style="width:100%;font-size:13px;border-collapse:collapse">
+            ${co.contratoNum ? `<tr><td style="padding:6px 0;color:var(--text-muted);width:40%">Nº Contrato</td><td>${co.contratoNum}</td></tr>` : ''}
+            ${co.contratoTipo ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Tipo</td><td>${tipoContratoLabel(co.contratoTipo)}</td></tr>` : ''}
+            ${co.inicio ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Início</td><td>${formatDateShort(co.inicio)}</td></tr>` : ''}
+            ${co.fim ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Término</td><td>${formatDateShort(co.fim)}</td></tr>` : ''}
+            ${co.horas ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Horas/mês</td><td>${co.horas}h</td></tr>` : ''}
+            ${co.valor ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Valor mensal</td><td>R$ ${Number(co.valor).toLocaleString('pt-BR', {minimumFractionDigits:2})}</td></tr>` : ''}
+            ${co.obs ? `<tr><td style="padding:6px 0;color:var(--text-muted)">Observações</td><td>${co.obs}</td></tr>` : ''}
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="card mb-4">
+          <div class="card-title">👥 Usuários Autorizados (${co.authorizedEmails?.length || 0})</div>
+          ${(co.authorizedEmails || []).map(u => `
+            <div class="flex justify-between items-center" style="padding:6px 0;border-bottom:1px solid var(--bg);font-size:13px">
+              <div>
+                <div class="font-semibold">${u.nome || u.email}</div>
+                <div class="text-muted text-xs">${u.nome ? u.email : ''} ${users.find(c => c.email === u.email) ? '✅ Registrado' : '⏳ Aguardando cadastro'}</div>
+              </div>
+            </div>`).join('') || '<div class="text-sm text-muted">Nenhum usuário autorizado.</div>'}
+        </div>
+        <div class="card">
+          <div class="card-title">📋 Solicitações (${myTickets.length})</div>
+          ${myTickets.slice(0,5).map(t => `
+            <div class="ticket-row ${t.status}" style="margin-bottom:8px;cursor:default">
+              <div class="ticket-id">${t.id}</div>
+              <div class="ticket-info"><div class="ticket-title truncate" style="max-width:160px">${t.title}</div></div>
+              ${badgeStatus(t.status)}
+            </div>`).join('') || '<div class="text-sm text-muted">Nenhuma solicitação.</div>'}
+        </div>
+      </div>
+    </div>`;
+
+  ['companies','users','overview'].forEach(s => document.getElementById('admin-' + s).classList.add('hidden'));
+  document.getElementById('admin-company-detail').classList.remove('hidden');
+  document.querySelectorAll('#appAdmin .sidebar-item').forEach(el => el.classList.remove('active'));
+}
+
+function showCompanyModal(id) {
+  const isEdit = !!id;
+  document.getElementById('modalCompanyTitle').textContent = isEdit ? 'Editar Empresa' : 'Nova Empresa';
+  document.getElementById('companyId').value = id || '';
+  state.editingCompanyId = id || null;
+
+  // Reset tabs
+  switchCompanyTab('dados', document.querySelector('#modalCompany .tab-btn'));
+
+  const fields = ['razao','fantasia','cnpj','ie','endereco','cidade','estado','cep','site','contato','cargo','email','fone',
+                  'contrato_num','contrato_tipo','inicio','fim','horas','valor','obs','ativo'];
+  fields.forEach(f => { const el = document.getElementById('co_' + f); if (el) el.value = ''; });
+
+  if (isEdit) {
+    const companies = load('companies', []);
+    const co = companies.find(c => c.id === id);
+    if (co) {
+      const map = { co_razao: co.razao, co_fantasia: co.fantasia, co_cnpj: co.cnpj, co_ie: co.ie,
+        co_endereco: co.endereco, co_cidade: co.cidade, co_estado: co.estado, co_cep: co.cep, co_site: co.site,
+        co_contato: co.contato, co_cargo: co.cargo, co_email: co.email, co_fone: co.fone,
+        co_contrato_num: co.contratoNum, co_contrato_tipo: co.contratoTipo, co_inicio: co.inicio,
+        co_fim: co.fim, co_horas: co.horas, co_valor: co.valor, co_obs: co.obs, co_ativo: co.status };
+      Object.entries(map).forEach(([k,v]) => { const el = document.getElementById(k); if (el && v !== undefined) el.value = v || ''; });
+      state.authorizedEmails = JSON.parse(JSON.stringify(co.authorizedEmails || []));
+    }
+  } else {
+    state.authorizedEmails = [];
+  }
+  renderAuthorizedEmailList();
+  renderRegisteredUserList(id);
+  openModal('modalCompany');
+}
+
+function switchCompanyTab(tab, btn) {
+  ['dados','contrato','usuarios'].forEach(t => document.getElementById('ctab-' + t).classList.toggle('hidden', t !== tab));
+  document.querySelectorAll('#modalCompany .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else { const btns = document.querySelectorAll('#modalCompany .tab-btn'); if (tab === 'dados') btns[0].classList.add('active'); }
+}
+
+function addAuthorizedEmail() {
+  const email = document.getElementById('newUserEmail').value.trim();
+  const nome  = document.getElementById('newUserNome').value.trim();
+  if (!email || !/\S+@\S+\.\S+/.test(email)) { toast('E-mail inválido.', 'error'); return; }
+  if (state.authorizedEmails.some(u => u.email.toLowerCase() === email.toLowerCase())) { toast('E-mail já adicionado.', 'error'); return; }
+  state.authorizedEmails.push({ email, nome });
+  document.getElementById('newUserEmail').value = '';
+  document.getElementById('newUserNome').value = '';
+  renderAuthorizedEmailList();
+}
+
+function removeAuthorizedEmail(email) {
+  state.authorizedEmails = state.authorizedEmails.filter(u => u.email !== email);
+  renderAuthorizedEmailList();
+}
+
+function renderAuthorizedEmailList() {
+  const el = document.getElementById('authorizedEmailList');
+  if (!el) return;
+  el.innerHTML = state.authorizedEmails.length
+    ? state.authorizedEmails.map(u => `
+        <span class="user-chip">
+          ${u.nome ? `<strong>${u.nome}</strong> · ` : ''}<span>${u.email}</span>
+          <span class="remove" onclick="removeAuthorizedEmail('${u.email}')">×</span>
+        </span>`).join('')
+    : '<span class="text-sm text-muted">Nenhum e-mail autorizado.</span>';
+}
+
+function renderRegisteredUserList(companyId) {
+  const el = document.getElementById('registeredUserList');
+  if (!el) return;
+  if (!companyId) { el.innerHTML = '<span class="text-sm text-muted">Salve a empresa primeiro para ver usuários registrados.</span>'; return; }
+  const clients = load('clients', []);
+  const users = clients.filter(c => getCompanyOfUser(c)?.id === companyId);
+  el.innerHTML = users.length
+    ? users.map(u => `<div class="user-chip">${u.name} · <span class="text-muted">${u.email}</span></div>`).join('')
+    : '<span class="text-sm text-muted">Nenhum usuário registrado ainda.</span>';
+}
+
+function saveCompany() {
+  const razao = document.getElementById('co_razao').value.trim();
+  const cnpj  = document.getElementById('co_cnpj').value.trim();
+  if (!razao) { toast('Razão Social é obrigatória.', 'error'); switchCompanyTab('dados'); return; }
+  const companies = load('companies', []);
+  const id = state.editingCompanyId || ('emp' + Date.now());
+  const coData = {
+    id, razao, fantasia: document.getElementById('co_fantasia').value.trim(), cnpj,
+    ie: document.getElementById('co_ie').value.trim(),
+    endereco: document.getElementById('co_endereco').value.trim(),
+    cidade: document.getElementById('co_cidade').value.trim(),
+    estado: document.getElementById('co_estado').value,
+    cep: document.getElementById('co_cep').value.trim(),
+    site: document.getElementById('co_site').value.trim(),
+    contato: document.getElementById('co_contato').value.trim(),
+    cargo: document.getElementById('co_cargo').value.trim(),
+    email: document.getElementById('co_email').value.trim(),
+    fone: document.getElementById('co_fone').value.trim(),
+    contratoNum: document.getElementById('co_contrato_num').value.trim(),
+    contratoTipo: document.getElementById('co_contrato_tipo').value,
+    inicio: document.getElementById('co_inicio').value,
+    fim: document.getElementById('co_fim').value,
+    horas: document.getElementById('co_horas').value,
+    valor: document.getElementById('co_valor').value,
+    obs: document.getElementById('co_obs').value.trim(),
+    status: document.getElementById('co_ativo').value,
+    authorizedEmails: state.authorizedEmails,
+  };
+  if (state.editingCompanyId) {
+    const idx = companies.findIndex(c => c.id === id);
+    if (idx >= 0) companies[idx] = coData; else companies.push(coData);
+  } else {
+    companies.push(coData);
+  }
+  save('companies', companies);
+  closeModal('modalCompany');
+  toast('Empresa salva com sucesso!', 'success');
+  renderCompanies();
+}
+
+// ===================== ADMIN — USERS =====================
+function renderAdminUsers() {
+  const clients = load('clients', []);
+  const companies = load('companies', []);
+  const tickets = load('tickets', []);
+  if (!clients.length) {
+    document.getElementById('adminUserList').innerHTML = '<div class="empty-state"><div class="icon">👤</div><h3>Nenhum usuário registrado</h3></div>';
+    return;
+  }
+  document.getElementById('adminUserList').innerHTML = `
+    <table style="width:100%;border-collapse:collapse;background:var(--surface);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)">
+      <thead><tr style="background:var(--bg)">
+        <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Usuário</th>
+        <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Empresa</th>
+        <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase">E-mail</th>
+        <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Solicitações</th>
+        <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Acesso</th>
+      </tr></thead>
+      <tbody>
+        ${clients.map(u => {
+          const co = getCompanyOfUser(u);
+          const myT = tickets.filter(t => t.clientId === u.id);
+          const authorized = co && (co.authorizedEmails||[]).some(ae => ae.email.toLowerCase() === u.email.toLowerCase());
+          return `<tr style="border-bottom:1px solid var(--bg)">
+            <td style="padding:10px 14px"><div class="font-semibold">${u.name}</div><div class="text-xs text-muted">${u.phone || ''}</div></td>
+            <td style="padding:10px 14px">${co ? (co.fantasia || co.razao) : '<span class="text-muted">—</span>'}</td>
+            <td style="padding:10px 14px;font-size:13px">${u.email}</td>
+            <td style="padding:10px 14px">${myT.length} (${myT.filter(t => ['open','progress'].includes(t.status)).length} abertos)</td>
+            <td style="padding:10px 14px">${authorized ? '<span class="tag-ativo">Autorizado</span>' : '<span class="tag-inativo">Não autorizado</span>'}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ===================== ADMIN — OVERVIEW =====================
+function renderAdminOverview() {
+  const companies = load('companies', []);
+  const clients = load('clients', []);
+  const tickets = load('tickets', []);
+  const hoje = new Date();
+  const ativos = companies.filter(c => c.status === 'ativo');
+  const vencendo = companies.filter(c => c.fim && Math.ceil((new Date(c.fim) - hoje) / 86400000) <= 30 && new Date(c.fim) >= hoje);
+  const expirados = companies.filter(c => c.fim && new Date(c.fim) < hoje && c.status === 'ativo');
+
+  document.getElementById('adminStats').innerHTML = [
+    { icon: '🏢', value: companies.length, label: 'Empresas Cadastradas' },
+    { icon: '✅', value: ativos.length, label: 'Contratos Ativos' },
+    { icon: '⚠️', value: vencendo.length, label: 'Contratos Vencendo' },
+    { icon: '👥', value: clients.length, label: 'Usuários Registrados' },
+  ].map(s => `<div class="stat-card"><div class="stat-icon">${s.icon}</div><div><div class="stat-value">${s.value}</div><div class="stat-label">${s.label}</div></div></div>`).join('');
+
+  const rows = companies.map(co => {
+    const users = clients.filter(c => getCompanyOfUser(c)?.id === co.id);
+    const myT = tickets.filter(t => users.some(u => u.id === t.clientId));
+    const fim = co.fim ? new Date(co.fim) : null;
+    const days = fim ? Math.ceil((fim - hoje) / 86400000) : null;
+    const statusTag = co.status === 'ativo'
+      ? (days !== null && days < 0 ? '<span class="tag-inativo">Expirado</span>' : days !== null && days < 30 ? `<span class="badge badge-medium">Vence em ${days}d</span>` : '<span class="tag-ativo">Ativo</span>')
+      : `<span class="tag-inativo">${co.status}</span>`;
+    return `<tr style="border-bottom:1px solid var(--bg)">
+      <td style="padding:10px 14px"><div class="font-semibold">${co.fantasia || co.razao}</div><div class="text-xs text-muted">${co.cnpj || ''}</div></td>
+      <td style="padding:10px 14px;font-size:13px">${tipoContratoLabel(co.contratoTipo)}</td>
+      <td style="padding:10px 14px;font-size:13px">${co.inicio ? formatDateShort(co.inicio) : '—'} → ${co.fim ? formatDateShort(co.fim) : '—'}</td>
+      <td style="padding:10px 14px">${statusTag}</td>
+      <td style="padding:10px 14px">${users.length}</td>
+      <td style="padding:10px 14px">${myT.filter(t=>['open','progress'].includes(t.status)).length} aberto(s)</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('adminOverviewContent').innerHTML = `
+    <div class="card mt-4">
+      <div class="card-title">📊 Resumo de Contratos</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead><tr style="background:var(--bg)">
+          <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text-muted);text-transform:uppercase">Empresa</th>
+          <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text-muted);text-transform:uppercase">Tipo</th>
+          <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text-muted);text-transform:uppercase">Vigência</th>
+          <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text-muted);text-transform:uppercase">Status</th>
+          <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text-muted);text-transform:uppercase">Usuários</th>
+          <th style="padding:10px 14px;text-align:left;font-size:11px;color:var(--text-muted);text-transform:uppercase">Chamados</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+// ===================== HELPERS =====================
+function renderTimeline(items) {
+  if (!items || !items.length) return '<div class="text-sm text-muted">Sem histórico.</div>';
+  return [...items].reverse().map(item => `
+    <div class="timeline-item">
+      <div class="timeline-dot ${item.type}"></div>
+      <div class="timeline-time">${formatDate(item.at)}</div>
+      <div class="timeline-content">
+        ${item.author ? `<strong>${item.author}:</strong> ` : ''}${item.msg}
+      </div>
+    </div>`).join('');
+}
+
+function tipoContratoLabel(tipo) {
+  const map = { suporte:'Suporte Técnico', projeto:'Projetos', misto:'Suporte + Projetos', consultoria:'Consultoria', bpo:'BPO Educacional' };
+  return map[tipo] || tipo || '—';
+}
+
+function badgeStatus(s) {
+  const map = { open:'Aberto', progress:'Em andamento', resolved:'Resolvido', closed:'Encerrado' };
+  return `<span class="badge badge-${s}">${map[s]||s}</span>`;
+}
+function badgeType(t) {
+  return t === 'project' ? '<span class="badge badge-project">Projeto</span>' : '<span class="badge badge-support">Suporte</span>';
+}
+function badgePriority(p) {
+  const map = { high:'Alta', medium:'Média', low:'Baixa' };
+  return `<span class="badge badge-${p}">${map[p]||p}</span>`;
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+}
+function formatDateShort(str) {
+  if (!str) return '—';
+  const [y,m,d] = str.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function showError(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.classList.remove('hidden'); }
+function hideError(id) { document.getElementById(id).classList.add('hidden'); }
+
+function openModal(id)  { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function toast(msg, type = '') {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = `<span>${msg}</span>`;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.add('hidden'); });
+});
+
+// ===================== INIT =====================
+startup();
+</script>
+</body>
+</html>
